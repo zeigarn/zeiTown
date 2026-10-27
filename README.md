@@ -1,73 +1,38 @@
-# React + TypeScript + Vite
+# ZeiTown
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A property board game for two to eight players sharing one screen. Roll, buy towns, build them up, trade, and outlast everyone — or end early and let net worth decide. English and Turkish.
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # the rules (Vitest)
+npm run build    # dist/, relative paths: serve it from any folder
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## How to play
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+1. Take turns rolling two dice and moving clockwise. Passing the City Gate pays ZC 200.
+2. Land on a free deed to buy it, or pass. Whoever lands on your deed pays you rent.
+3. Own a whole colour group to double its rent and to build: four houses, then a landmark, evenly across the group.
+4. Doubles roll again; three in a row send you to City Hall. Leave with doubles, ZC 200 or a release permit; after three tries you pay and move.
+5. Short of cash, your buildings are sold and deeds mortgaged for you; if that is not enough you are out and your creditor takes the rest.
+6. The last player left wins.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Keys: R roll / end turn, B buy, P pass.
+
+## Code
+
+- `src/game/board.ts` — the 40 tiles, districts and card decks.
+- `src/game/rules.ts` — the rules as pure functions; `rules.test.ts` tests them.
+- `src/store.ts` — Zustand store, saved to localStorage.
+- `src/i18n/` — `en.ts`, `tr.ts` and a small translator.
+- `src/ui/` — the screens: start, setup, the board, the turn, the deed card, the trade dialog.
+- `src/styles.css` — the whole look. Fonts in `src/fonts/` (SIL OFL, see `OFL.txt`).
+
+`docs/REVISION.md` lists what the 2026 revision changed and why.
+
+## License
+
+Apache License 2.0 — see `LICENSE`.

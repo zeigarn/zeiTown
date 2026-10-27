@@ -1,34 +1,23 @@
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
 
-import { StartScreen } from "./components/StartScreen";
-import { SetupScreen } from "./components/SetupScreen";
-import { GameBoard } from "./components/GameBoard";
-import { usePreferencesStore } from "./store/preferences";
-import { useGameStore } from "./store/game";
+import { useStore } from "./store";
+import { GameScreen } from "./ui/Game";
+import { SetupScreen } from "./ui/Setup";
+import { StartScreen } from "./ui/Start";
+import { useT } from "./ui/shared";
 
-const App = () => {
-  const { i18n } = useTranslation();
-  const language = usePreferencesStore((state) => state.language);
-  const phase = useGameStore((state) => state.phase);
+export default function App() {
+  const screen = useStore((s) => s.screen);
+  const hasGame = useStore((s) => !!s.game);
+  const tr = useT();
 
   useEffect(() => {
-    if (i18n.language !== language) {
-      void i18n.changeLanguage(language);
-    }
-  }, [i18n, language]);
+    document.documentElement.lang = tr.lang;
+    document.title = tr.t("meta.title");
+    document.querySelector('meta[name="description"]')?.setAttribute("content", tr.t("meta.description"));
+  }, [tr]);
 
-  switch (phase) {
-    case "lobby":
-      return <StartScreen />;
-    case "setup":
-      return <SetupScreen />;
-    case "rolling":
-    case "trading":
-    case "summary":
-    default:
-      return <GameBoard />;
-  }
-};
-
-export default App;
+  if (screen === "game" && hasGame) return <GameScreen />;
+  if (screen === "setup") return <SetupScreen />;
+  return <StartScreen />;
+}

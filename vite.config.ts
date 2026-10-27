@@ -1,7 +1,8 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
-// https://vite.dev/config/
+// Relative paths: the build runs from any folder (the portfolio serves it under /assets/projects/zeiTown/review/).
 export default defineConfig({
+  base: "./",
   plugins: [react()],
-})
+});
