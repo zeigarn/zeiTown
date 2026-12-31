@@ -21,8 +21,9 @@ const FOOT = 0.064;
 const AWAY = 5;
 
 interface Pose {
-  /** Its own clock. */
+  /** Its own clock, and the beat of its tail, which hurries when it is glad. */
   s: number;
+  beat: number;
   /** Where the head turns, and how far it is raised or lowered. */
   look: number;
   nod: number;
@@ -100,18 +101,18 @@ const WAYS: Record<FigureId, Way> = {
       const bob = p.go * abs(sin(p.stride * PI * 2));
       const rattle = sin(p.k * 1.1 * 58) * shake;
       j.all.position.y = FOOT + 0.035 * bob - 0.012 * yawn;
-      j.all.rotation.set(0.1 * yawn + 0.03 * sin(p.stride * PI * 4) * p.go, 0.1 * scratch, -0.07 * scratch + rattle * 0.07);
+      j.all.rotation.set(0.1 * yawn + 0.03 * sin(p.stride * PI * 4) * p.go, -0.1 * scratch, 0.07 * scratch + rattle * 0.07);
       j.body.scale.set(1 + 0.012 * sin(p.s * 2.1), 1, 1);
       trot(j, p, 0.52);
       j.frontL.rotation.x -= 0.26 * yawn;
       j.frontR.rotation.x -= 0.26 * yawn;
-      if (scratch > 0) j.hindL.rotation.set(-1.35 * scratch + 0.22 * sin(p.k * 62) * scratch, 0, 0.42 * scratch);
-      j.head.rotation.set(0.04 * sin(p.s * 1.1) + p.nod + p.droop * 0.62 - 0.1 * p.joy - 0.42 * yawn + 0.16 * scratch - 0.08 * p.go + 0.05 * bob, p.look * (1 - p.go * 0.8) + 0.5 * scratch, p.look * 0.16 + 0.42 * scratch + rattle * 0.42);
+      // The right hind leg: that is the side one sees.
+      if (scratch > 0) j.hindR.rotation.set(-1.35 * scratch + 0.22 * sin(p.k * 62) * scratch, 0, -0.42 * scratch);
+      j.head.rotation.set(0.04 * sin(p.s * 1.1) + p.nod + p.droop * 0.62 - 0.1 * p.joy - 0.42 * yawn + 0.16 * scratch - 0.08 * p.go + 0.05 * bob, p.look * (1 - p.go * 0.8) - 0.5 * scratch, p.look * 0.16 - 0.42 * scratch + rattle * 0.42);
       j.jaw.rotation.x = 0.62 * yawn + (0.2 + 0.07 * sin(p.s * 13)) * max(p.joy, p.go * 0.8) + 0.02;
       ears(j, p, 0.25 * p.go * sin(p.stride * PI * 4) + 0.2 * yawn, 0.3 * abs(rattle) * 2 - 0.12 * p.droop);
       if (yawn > 0.6) j.lids.visible = true;
-      const glad = max(p.joy, 0.35 * p.go);
-      j.tail.rotation.set(-1.0 * p.droop, 0.12 * sin(p.s * 1.3), (0.05 + 0.42 * glad) * sin(p.s * (3 + 11 * soft(0.2, 0.6, glad))) - 0.1 * shake * sin(p.k * 60));
+      j.tail.rotation.set(-1.5 * p.droop, 0.12 * sin(p.s * 1.3), (0.05 + 0.42 * max(p.joy, 0.35 * p.go)) * sin(p.beat) - 0.1 * shake * sin(p.k * 60));
     },
     dur: 0.4, rest: 0.05, end: 0.24, strides: 1.5, air: (k) => 0.055 * bow(k), pace: (k) => mix(k, ease.soft(k), 0.6),
     lean(b, _p, k, side) { b.rotation.set(0.05 * sin(k * PI * 2), 0, side * 0.045 * bow(k)); },
@@ -134,7 +135,7 @@ const WAYS: Record<FigureId, Way> = {
       j.lids.visible = lid > 0.03;
       j.lids.rotation.x = -1.75 * (1 - lid);
     },
-    dur: 0.36, rest: 0.09, end: 0.34, strides: 0, air: (k) => 0.52 * 4 * k * (1 - k),
+    dur: 0.34, rest: 0.07, end: 0.34, strides: 0, air: (k) => 0.52 * 4 * k * (1 - k),
     lean(b, p, k) {
       p.leap = 0.16 * bow(k * 1.6) - 0.2 * max(0, 0.2 - k) * 5;
       b.rotation.x = mix(-0.42, 0.34, k) * bow(k) ** 0.5;
@@ -156,9 +157,9 @@ const WAYS: Record<FigureId, Way> = {
       j.legR.rotation.x = -0.3 * max(0, -sway) - 0.12 * stretch - 0.1 * p.joy * (0.5 - 0.5 * sin(p.s * 11));
       // Arms: on the belly; swinging; one rubbing; both up and out in a stretch.
       const clap = p.joy * (0.5 + 0.5 * sin(p.s * 12));
-      j.armL.rotation.set(-0.35 * sway - 1.25 * stretch - 0.5 * p.joy + 0.14 * rub * sin(p.k * 34), 0.2 * rub + 0.35 * clap, 0.75 * stretch + 0.16 * rub * cos(p.k * 34) + 0.1 * p.go);
-      j.armR.rotation.set(0.35 * sway - 1.25 * stretch - 0.5 * p.joy, -0.35 * clap, -0.75 * stretch - 0.1 * p.go);
-      j.head.rotation.set(0.03 * sin(p.s * 1.25) + p.nod * 0.8 + 0.5 * p.droop - 0.12 * p.joy - 0.4 * stretch + 0.2 * rub - 0.3 * sniff + 0.05 * sniff * sin(p.k * 48), p.look * 0.85 * (1 - 0.7 * p.go) + 0.3 * sniff * sin(p.k * 7), p.look * 0.1 + 0.16 * rub - 0.5 * sway * 0.2);
+      j.armL.rotation.set(-0.35 * sway - 1.8 * stretch - 0.5 * p.joy, 0.35 * clap, 0.7 * stretch + 0.1 * p.go);
+      j.armR.rotation.set(0.35 * sway - 1.8 * stretch - 0.5 * p.joy + 0.14 * rub * sin(p.k * 34), -0.2 * rub - 0.35 * clap, -0.7 * stretch - 0.16 * rub * cos(p.k * 34) - 0.1 * p.go);
+      j.head.rotation.set(0.03 * sin(p.s * 1.25) + p.nod * 0.8 + 0.5 * p.droop - 0.12 * p.joy - 0.4 * stretch + 0.2 * rub - 0.3 * sniff + 0.05 * sniff * sin(p.k * 48), p.look * 0.85 * (1 - 0.7 * p.go) + 0.3 * sniff * sin(p.k * 7), p.look * 0.1 - 0.16 * rub - 0.5 * sway * 0.2);
       ears(j, p, 0.35 * p.droop, 0.15 * p.droop);
       if (stretch > 0.5) j.lids.visible = true;
     },
@@ -199,19 +200,19 @@ const WAYS: Record<FigureId, Way> = {
       const swell = sin(p.s * 1.15);
       // leap: above 0 out of the water, below 0 into it.
       const q = p.leap + 0.35 * peek;
-      const beat = sin(p.s * (1.7 + 7 * p.joy)) * (0.09 + 0.16 * p.joy);
+      const beat = sin(p.beat * 0.6) * (0.09 + 0.16 * p.joy);
       j.swim.position.y = r.swim.y + 0.018 * swell + 0.26 * q - 0.075 * p.droop;
-      j.swim.rotation.set(0.035 * sin(p.s * 1.15 - 0.9) + p.nod * 0.5 + 0.3 * p.droop - 0.3 * peek + p.stride, p.look * 0.3 * (1 - p.go), 0.05 * sin(p.s * 0.83) + 0.75 * roll);
+      j.swim.rotation.set(0.035 * sin(p.s * 1.15 - 0.9) + p.nod * 0.5 + 0.3 * p.droop - 0.3 * peek + p.stride, p.look * 0.3 * (1 - p.go), 0.05 * sin(p.s * 0.83) - 0.75 * roll);
       j.tail.rotation.set(beat + 0.5 * slap * sin(p.k * PI * 7) - 0.4 * p.go * q, 0, 0);
-      j.finL.rotation.set(0, 0, 0.1 * swell + 0.35 * p.go + 0.4 * roll * sin(p.k * 26) + 0.3 * p.joy * sin(p.s * 9));
-      j.finR.rotation.set(0, 0, -0.1 * swell - 0.35 * p.go - 0.3 * p.joy * sin(p.s * 9));
+      j.finL.rotation.set(0, 0, 0.1 * swell + 0.35 * p.go + 0.3 * p.joy * sin(p.s * 9));
+      j.finR.rotation.set(0, 0, -0.1 * swell - 0.35 * p.go - 0.4 * roll * sin(p.k * 26) - 0.3 * p.joy * sin(p.s * 9));
       const w = 1 - 0.3 * max(0, q) - 0.75 * min(0, q) + 0.02 * sin(p.s * 1.15 + 1);
       j.wave.scale.set(1, w, 1);
     },
     dur: 0.44, rest: 0.09, end: 0.38, strides: 0, air: (k) => 0.12 * bow(k), pace: (k) => mix(k, ease.soft(k), 0.5),
     lean(b, p, k) {
       p.leap = 1.45 * 4 * k * (1 - k) - 0.3 * soft(0.8, 1, k);
-      p.stride = mix(-0.62, 0.62, k) * bow(k) ** 0.6;
+      p.stride = mix(-0.85, 0.85, k) * bow(k) ** 0.6;
       b.rotation.x = 0.05 * sin(k * PI * 2);
     },
     settle(b, p, k, _side, last) { flat(b); p.stride = 0; p.leap = -0.3 * exp(-3 * k) * cos(k * (last ? 11 : 4)) * (1 - k); },
@@ -225,7 +226,7 @@ const WAYS: Record<FigureId, Way> = {
       const bob = p.go * abs(sin(p.stride * PI * 2));
       const b = 0.01 * sin(p.s * 2.3);
       j.all.position.y = FOOT + 0.03 * bob;
-      j.all.rotation.set(0.15 * root + 0.1 * p.droop - 0.06 * p.joy, p.look * 0.16 * (1 - p.go) + 0.14 * wag, 0.05 * sin(p.stride * PI * 2) * p.go + 0.04 * wag);
+      j.all.rotation.set(0.15 * root + 0.1 * p.droop - 0.06 * p.joy, p.look * 0.16 * (1 - p.go) + 0.24 * wag, 0.05 * sin(p.stride * PI * 2) * p.go + 0.04 * wag);
       j.all.scale.set(1 + b, 1 - b - 0.03 * p.droop + 0.02 * bob, 1 + b);
       trot(j, p, 0.55);
       const sniff = max(root, soft(0.86, 0.95, sin(p.s * 0.9)) * 0.7);
@@ -302,7 +303,7 @@ export class Figure {
   body = new Group();
   private joints: Joints = {};
   private rest: Record<string, Vector3> = {};
-  private p: Pose = { s: Math.random() * 90, look: 0, nod: 0, joy: 0, droop: 0, go: 0, stride: 0, leap: 0, act: -1, k: 0, w: 0, shut: 0, twitch: 0, extra: 0 };
+  private p: Pose = { s: Math.random() * 90, beat: Math.random() * 6, look: 0, nod: 0, joy: 0, droop: 0, go: 0, stride: 0, leap: 0, act: -1, k: 0, w: 0, shut: 0, twitch: 0, extra: 0 };
   private way: Way;
   private lookGoal = 0;
   private nodGoal = 0;
@@ -384,7 +385,10 @@ export class Figure {
     if (!this.group.visible) return;
     const { p } = this;
     const still = this.calm();
-    p.s += still ? dt * 0.5 : dt;
+    // With reduced motion there is only slow breath.
+    const run = still ? dt * 0.25 : dt;
+    p.s += run;
+    p.beat += run * (3 + 11 * soft(0.2, 0.6, max(p.joy, 0.35 * p.go)));
     this.nextLook -= dt;
     if (this.nextLook < 0) {
       this.nextLook = 1.6 + Math.random() * 3.4;
