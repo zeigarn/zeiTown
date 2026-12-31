@@ -111,12 +111,15 @@ function invitation(g: Game): Family | null {
   };
   const planned = on(g.calendar[1]);
   let best: Family | null = null;
-  // A glass kept for the road is worth more the higher the rents ahead.
-  let v = 20 + threat(g, p.id, p.pos) * (p.tea > 1 ? 0.05 : 0.11);
+  // Measured by simulation: a glass kept for the road is worth about this much, and more when it is the last one.
+  let v = 140 + (p.tea > 1 ? 0 : threat(g, p.id, p.pos) * 0.2);
   for (const f of WEEK)
-    if (R.canInvite(g, f) && on(f) - planned > v) {
-      v = on(f) - planned;
-      best = f;
+    if (R.canInvite(g, f)) {
+      const n = on(f) - planned + R.pitchMoney(g, p.id, f);
+      if (n > v) {
+        v = n;
+        best = f;
+      }
     }
   return best;
 }
@@ -170,7 +173,8 @@ export function findTrade(g: Game): Trade | null {
 }
 
 export type Move =
-  | { do: "roll" | "buy" | "decline" | "end" | "payDebt" }
+  | { do: "roll" | "buy" | "decline" | "end" }
+  | { do: "payDebt"; /** The game chooses what to sell and pawn. */ help: boolean }
   | { do: "invite"; family: Family }
   | { do: "go"; nudge: -1 | 0 | 1 }
   | { do: "ferry" | "bus"; to: string }
@@ -250,7 +254,7 @@ export function think(g: Game, rng: Rng, asked = 0): Move {
       return id ? { do: "work", what: "build", id } : { do: "decline" };
     }
     case "debt":
-      return { do: "payDebt" };
+      return { do: "payDebt", help: true };
     case "end": {
       const id = buildTarget(g, false);
       if (id) return { do: "work", what: "build", id };
@@ -282,7 +286,7 @@ export function play(g: Game, m: Move, rng: Rng): Game {
     case "ferry": return R.ferry(g, m.to);
     case "bus": return R.bus(g, m.to);
     case "work": return R.work(g, m.what, m.id);
-    case "payDebt": return R.payDebt(g, true);
+    case "payDebt": return R.payDebt(g, m.help);
     case "invite": return R.invite(g, m.family);
     case "offer": return accepts(g, m.trade) ? R.trade(g, m.trade) : g;
     case "end": return R.endTurn(g);

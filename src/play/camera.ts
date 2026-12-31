@@ -24,6 +24,10 @@ export class Camera {
   pointer = { x: 0, y: 0 };
   private drift = { x: 0, y: 0 };
   spin = 0;
+  /** Turned by hand, on top of where the game looks. */
+  swing = 0;
+  /** Hurries along with the clock. */
+  rate = 1;
   private spun = 0;
   private speed = { at: new Vector3(), dist: 0, az: 0, el: 0, right: 0, up: 0, blur: 0, deep: 0, spin: 0 };
   private stage: Stage;
@@ -48,12 +52,14 @@ export class Camera {
     return [to + (d + k) * e, (v - w * k) * e];
   }
   private move(dt: number, t: number) {
+    dt *= this.rate;
     const g = { right: 0, up: 0, blur: 2.6, deep: -0.2, ...this.goal };
     const n = this.now;
     const s = this.speed;
     for (const k of ["dist", "az", "el", "right", "up", "blur", "deep"] as const) [n[k], s[k]] = this.spring(n[k], s[k], g[k], dt);
     for (const k of ["x", "y", "z"] as const) [n.at[k], s.at[k]] = this.spring(n.at[k], s.at[k], g.at[k], dt);
-    [this.spun, s.spin] = this.spring(this.spun, s.spin, this.spin, dt);
+    [this.spun, s.spin] = this.spring(this.spun, s.spin, this.spin + this.swing, dt);
+    if (Math.abs(this.spun - this.stage.turntable.rotation.y) > 1e-5) this.stage.restless();
     this.stage.turntable.rotation.y = this.spun;
     const q = 1 - Math.exp(-dt * 3);
     this.drift.x += (this.pointer.x - this.drift.x) * q;

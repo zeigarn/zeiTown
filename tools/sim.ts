@@ -12,7 +12,7 @@ const bump = (o: Record<string, [number, number]>, k: string, won: boolean) => {
   x[1] += 1;
   if (won) x[0] += 1;
 };
-for (const [length, players] of process.argv[4] ? [] : [["full", 2], ["full", 3], ["full", 4], ["full", 6], ["full", 8], ["short", 4]] as [R.Length, number][]) {
+for (const [length, players] of process.argv[4] ? [] : [["full", 2], ["full", 3], ["full", 4], ["full", 5], ["full", 6], ["full", 7], ["full", 8], ["short", 2], ["short", 4], ["short", 8]] as [R.Length, number][]) {
   const seat: number[] = Array(players).fill(0);
   const mind: Record<string, [number, number]> = {};
   const held: Record<string, [number, number]> = {};

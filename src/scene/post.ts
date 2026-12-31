@@ -5,7 +5,7 @@ import { DepthTexture, HalfFloatType, LinearFilter, Mesh, NoBlending, NearestFil
 const VERT = "out vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }";
 const COMMON = /* glsl */ `precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D tColor, tDepth; uniform vec2 px; uniform float near, far, focus, blur;
 float lin(float d){ return near*far/(far-d*(far-near)); }
-float coc(float d){ float z=lin(d), k=(z-focus)/z*blur; k-=clamp(k,-.05,.05); return clamp(k<0.?k*.42:k, -1., 1.); }`;
+float coc(float d){ float z=lin(d), k=(z-focus)/z*blur; k-=clamp(k,-.05,.05); return clamp(k<0.?k*.2:k, -1., 1.); }`;
 /** Half size: colour, and in alpha the signed circle of confusion. */
 const PRE = `${COMMON} void main(){ vec3 c=vec3(0.); float w=0., near1=9., far1=-9.; for(int i=0;i<4;i++){ vec2 u=vUv+(vec2(i&1,i>>1)-.5)*px; vec3 s=min(texture(tColor,u).rgb,vec3(14.)); float k=coc(texture(tDepth,u).r), q=1./(1.+max(s.r,max(s.g,s.b))); c+=s*q; w+=q; near1=min(near1,k); far1=max(far1,k);} o=vec4(c/w, abs(near1)>abs(far1)?near1:far1); }`;
 const GATHER = `${COMMON} uniform float radius; float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}

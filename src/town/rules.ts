@@ -24,13 +24,15 @@ export const RULES = {
   capPair: 2,
   capFull: 4,
   inviteTea: 1,
+  /** Pitch money: what the stallholders pay whoever invites them, for each own town in that family. */
+  pitch: 100,
   redeem: 1.1,
   /** İmece: at the start of each new week the village lends a hand to whoever has least. */
   imece: 150,
   /** Whole weeks, by number of players (2 to 8), so that a game takes about as long at every table. */
   weeks: { short: [3, 3, 2, 2, 2, 2, 2], full: [6, 5, 4, 4, 3, 3, 3] },
-  /** Whoever starts later finds more towns taken, and gets this much more for each seat. */
-  laterSeat: 12,
+  /** Whoever starts later finds more towns taken, and gets this much more for each seat; by number of players (2 to 8). */
+  laterSeat: [10, 40, 32, 22, 31, 30, 34],
   dealt: { short: 2, full: 0 },
 };
 export const LANDMARK = 4;
@@ -129,15 +131,12 @@ const shuffle = <T>(items: T[], rng: Rng) => {
 };
 export const throwDice = (rng: Rng): [number, number] => [1 + Math.floor(rng() * 6), 1 + Math.floor(rng() * 6)];
 
-/** The fuller the table, the more the first seats gain. */
-const laterSeat = (players: number) => (players > 2 ? RULES.laterSeat * Math.max(1, players - 4) : 0);
-
 export function newGame(seats: Seat[], length: Length = "full", rng: Rng = Math.random): Game {
   if (seats.length < MIN_PLAYERS || seats.length > MAX_PLAYERS) throw new RangeError(`${MIN_PLAYERS} to ${MAX_PLAYERS} players, not ${seats.length}`);
   const first = Math.floor(rng() * WEEK.length);
   const g: Game = {
     length,
-    players: seats.map((s, i) => ({ id: `p${i + 1}`, name: s.name, figure: s.figure, mind: s.mind ?? null, cash: RULES.startCash + i * laterSeat(seats.length), tea: RULES.startTea, pos: 0, rest: 0, out: false })),
+    players: seats.map((s, i) => ({ id: `p${i + 1}`, name: s.name, figure: s.figure, mind: s.mind ?? null, cash: RULES.startCash + i * RULES.laterSeat[seats.length - MIN_PLAYERS], tea: RULES.startTea, pos: 0, rest: 0, out: false })),
     turn: 0,
     stage: "roll",
     day: 1,
@@ -176,6 +175,7 @@ export function newGame(seats: Seat[], length: Length = "full", rng: Rng = Math.
 export const active = (g: Game) => g.players[g.turn];
 export const playerById = (g: Game, id: string | null) => g.players.find((p) => p.id === id);
 export const inPlay = (g: Game) => g.players.filter((p) => !p.out);
+export const isFree = (g: Game, id: string) => isDeed(stopAt(id)) && !g.deeds[id].owner;
 export const deedsOf = (g: Game, id: string) => DEEDS.filter((s) => g.deeds[s.id].owner === id);
 export const familyCount = (g: Game, id: string, t: Town) => FAMILY_TOWNS[t.family].filter((s) => g.deeds[s.id].owner === id).length;
 /** The owner of this town has houses somewhere in its family. */
@@ -636,12 +636,16 @@ export const canInvite = (g: Game, family: Family) =>
   active(g).tea >= RULES.inviteTea &&
   g.calendar[1] !== family &&
   FAMILY_TOWNS[family].some((t) => g.deeds[t.id].owner === active(g).id);
+/** Paid on the spot, for every town of the family in the host's hands (a pawned one counts for nothing). */
+export const pitchMoney = (g: Game, id: string, family: Family) => RULES.pitch * FAMILY_TOWNS[family].filter((t) => g.deeds[t.id].owner === id && !g.deeds[t.id].pawned).length;
 export const invite = (g: Game, family: Family) =>
   act(g, canInvite(g, family), (d, p) => {
     pour(p, -RULES.inviteTea);
     d.calendar[1] = family;
     d.invited = true;
-    say(d, "invited", { name: p.name, family });
+    const amount = pitchMoney(d, p.id, family);
+    move(d, null, p, amount);
+    say(d, "invited", { name: p.name, family, amount });
   });
 
 export const endTurn = (g: Game) => act(g, g.stage === "end", passTurn);

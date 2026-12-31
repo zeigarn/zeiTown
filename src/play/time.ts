@@ -15,9 +15,12 @@ export class Time {
   private jobs: Job[] = [];
   /** Above 1 everything hurries: a visitor who has seen it wants to get on. */
   rate = 1;
+  paused = false;
   constructor(stage: Stage) {
     stage.ticks.push((dt) => {
+      if (this.paused) return;
       const now = this.jobs;
+      if (now.length) stage.restless(1);
       this.jobs = [];
       for (const j of now) {
         j.t += dt * this.rate;
@@ -30,6 +33,10 @@ export class Time {
   }
   run(dur: number, f: (k: number) => void, e: Ease = ease.line): Promise<void> {
     return new Promise((done) => this.jobs.push({ t: 0, dur, f: (k) => f(e(k)), done }));
+  }
+  /** Whatever is under way is dropped where it is; nobody who waits for it hears of it again. */
+  clear() {
+    this.jobs = [];
   }
   wait = (s: number) => this.run(s, () => {});
 }

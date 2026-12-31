@@ -189,12 +189,12 @@ describe("debts", () => {
     expect(R.payDebt(g)).toBe(g);
     expect(R.blocked(g, "build", "goreme")).toBe("why.debtFirst");
     g = R.payDebt(R.work(g, "pawn", "goreme"));
-    expect([g.stage, g.players[0].cash, g.players[1].cash]).toEqual(["end", 5, R.RULES.startCash + R.RULES.laterSeat + 600]);
+    expect([g.stage, g.players[0].cash, g.players[1].cash]).toEqual(["end", 5, R.RULES.startCash + R.RULES.laterSeat[1] + 600]);
   });
   it("too high to pay put a player out, and the creditor gets what there is, no more", () => {
     const g = throwAndGo(trap(100), 1, 2);
     expect(g.players[0]).toMatchObject({ out: true, cash: 0 });
-    expect(g.players[1].cash).toBe(R.RULES.startCash + R.RULES.laterSeat + 100 + 105 + 95);
+    expect(g.players[1].cash).toBe(R.RULES.startCash + R.RULES.laterSeat[1] + 100 + 105 + 95);
     expect(g.deeds.goreme).toEqual({ owner: "p2", level: 0, pawned: true });
     expect([g.turn, g.stage]).toEqual([1, "roll"]);
   });

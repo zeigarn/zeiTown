@@ -2,7 +2,7 @@
 
 Everything in this list may be used, changed and passed on, also commercially. CC0 asks for no credit; we give it gladly.
 
-## Recorded sounds
+## Sounds and music
 
 Each take was cut, filtered and brought to one level by `tools/sounds.mjs`.
 
@@ -68,19 +68,39 @@ Each take was cut, filtered and brought to one level by `tools/sounds.mjs`.
 | `public/sounds/cloth-3.mp3` | RPG Audio: cloth4 | Kenney | CC0 1.0 | https://kenney.nl/assets/rpg-audio |
 | `public/sounds/tea-0.mp3` | Tea Cups Clinking_quiet and soft.wav, 0.67 s to 1.57 s | tlcolbe | CC0 1.0 | https://freesound.org/s/406716/ |
 | `public/sounds/tea-1.mp3` | Tea Cups Clinking_softer.wav, 1.19 s to 2.29 s | tlcolbe | CC0 1.0 | https://freesound.org/s/406722/ |
+| `public/sounds/pour-0.mp3` | Pouring Water, 1.2 s to 4.20 s | blankpon | CC0 1.0 | https://freesound.org/s/328090/ |
+| `public/sounds/pour-1.mp3` | ZOOM0014.flac, 3 s to 6.00 s | residentsparking | CC0 1.0 | https://freesound.org/s/243558/ |
+| `public/sounds/ice-0.mp3` | Ice 4  - Slow, 0.4 s to 3.40 s | JarredGibb | CC0 1.0 | https://freesound.org/s/263925/ |
+| `public/sounds/ice-1.mp3` | Ice 1, 0 s to 2.80 s | JarredGibb | CC0 1.0 | https://freesound.org/s/263905/ |
+| `public/sounds/flame-0.mp3` | Match - Lighting and burning close stereo, 0.2 s to 2.40 s | ldezem | CC0 1.0 | https://freesound.org/s/386201/ |
+| `public/sounds/flame-1.mp3` | Bonfire CU with hiss.aif, 3 s to 5.20 s | surrey_film | CC0 1.0 | https://freesound.org/s/86342/ |
+| `public/sounds/horn-0.mp3` | Staten Island Ferry Horn.mp3, 0.3 s to 3.50 s | nathanvladimirovich | CC0 1.0 | https://freesound.org/s/261846/ |
+| `public/sounds/splash-0.mp3` | Water_Paddle_medsoft_008.wav, 0 s to 1.50 s | EpicWizard | CC0 1.0 | https://freesound.org/s/316586/ |
+| `public/sounds/splash-1.mp3` | Water_Paddle_med_018.wav, 0 s to 1.30 s | EpicWizard | CC0 1.0 | https://freesound.org/s/316580/ |
+| `public/sounds/splash-2.mp3` | Water_Paddle_med_013.wav, 0 s to 1.30 s | EpicWizard | CC0 1.0 | https://freesound.org/s/316596/ |
+| `public/sounds/coach-0.mp3` | Truck Driving, 3 s to 6.00 s | jberkuta14 | CC0 1.0 | https://freesound.org/s/134898/ |
+| `public/sounds/bell-0.mp3` | Antique fireplace clock bell one strike, 0 s to 5.00 s | Kinoton | CC0 1.0 | https://freesound.org/s/347139/ |
+| `public/sounds/pen-0.mp3` | writing-long-sketch-06, 0 s to 1.40 s | newagesoup | CC0 1.0 | https://freesound.org/s/335512/ |
+| `public/sounds/pen-1.mp3` | writing - pencil 01.wav, 2 s to 3.40 s | Anthousai | CC0 1.0 | https://freesound.org/s/337089/ |
+| `public/sounds/goat-0.mp3` | Baby goat bleating, 0.2 s to 2.00 s | jsbarrett | CC0 1.0 | https://freesound.org/s/200333/ |
+| `public/sounds/key-0.mp3` | pentax me - film wind 03.wav, 0.1 s to 1.30 s | Anthousai | CC0 1.0 | https://freesound.org/s/337178/ |
+| `public/sounds/buzz-0.mp3` | Buzzing old fridge, 4 s to 5.60 s | draftcraft | CC0 1.0 | https://freesound.org/s/434344/ |
 | `public/sounds/tap-0.mp3` | Impact Sounds: impactGeneric_light_000 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
 | `public/sounds/tap-1.mp3` | Impact Sounds: impactGeneric_light_001 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
 | `public/sounds/tap-2.mp3` | Impact Sounds: impactGeneric_light_002 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
 | `public/sounds/tap-3.mp3` | Impact Sounds: impactGeneric_light_003 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
 | `public/sounds/tap-4.mp3` | Impact Sounds: impactGeneric_light_004 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
+| `public/sounds/bed-sea.mp3` | Cley_beach_waves_160124_0096S12.wav, 0 s to 24 s, made to go round (21 s) | norfolksoundman9 | CC0 1.0 | https://freesound.org/s/333923/ |
+| `public/sounds/bed-night.mp3` | crickets ambient background.wav, 0 s to 14.2 s, made to go round (11.2 s) | Agonda | CC0 1.0 | https://freesound.org/s/210585/ |
+| `public/music/aria.mp3` | J. S. Bach, Goldberg Variations BWV 988, Aria (The Open Goldberg Variations, 2012) | Kimiko Ishizaka, piano | CC0 1.0 | https://archive.org/details/The_Open_Goldberg_Variations-11823 |
+| `public/music/canon.mp3` | J. S. Bach, Goldberg Variations BWV 988, Variatio 9 (The Open Goldberg Variations, 2012) | Kimiko Ishizaka, piano | CC0 1.0 | https://archive.org/details/The_Open_Goldberg_Variations-11823 |
+| `public/music/slow.mp3` | J. S. Bach, Goldberg Variations BWV 988, Variatio 13 (The Open Goldberg Variations, 2012) | Kimiko Ishizaka, piano | CC0 1.0 | https://archive.org/details/The_Open_Goldberg_Variations-11823 |
+| `public/music/box.mp3` | J. S. Bach, Goldberg Variations BWV 988, Variatio 19 (The Open Goldberg Variations, 2012) | Kimiko Ishizaka, piano | CC0 1.0 | https://archive.org/details/The_Open_Goldberg_Variations-11823 |
 
-## Sounds made in code
-
-The glaze running over a town, the quiet of the room, the burner of the balloon and the small room every sound lies in are computed in `src/slice/sound.ts`. No recording is behind them.
+No sound and no music is made by a machine: `src/play/sound.ts` plays these takes a shade higher or lower, louder or softer, several at once, and lays them into one small room.
 
 ## Models, pictures and lettering
 
 - All models in `public/models` are made in code by `tools/models`.
 - Tile motifs and signs are drawn in code by `src/scene/paint.ts`; wood grain, stone, plaster and the rest by `src/scene/textures.ts`.
 - Zeigarn Bold and Zeigarn Text: © zeigarn, not under the licence of the code, see `src/assets/fonts/Zeigarn-FONT-LICENSE.txt`.
-- Zilla Slab and Libre Franklin (`src/fonts`): SIL Open Font License 1.1.

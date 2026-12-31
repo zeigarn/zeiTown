@@ -17,8 +17,8 @@ const FILES = {
   "side3.mjs": ["harran", "kas", "van", "pamukkale", "camlihemsin", "alanya"],
   "side4.mjs": ["goynuk", "midyat", "sinop", "uchisar", "selcuk", "uzungol"],
 };
-const TOWNS = Object.values(FILES).flat(), FIGURES = ["kangal", "frog", "bear", "badger", "orca", "pig", "coil", "tractor", "stand"], PROPS = ["square", "teagarden", "craftsmen", "busstation", "notice", "glass", "board", "blank", "die", "coin", "pole", "stall"];
-const fileOf = (name) => "./" + (Object.keys(FILES).find((f) => FILES[f].includes(name)) ?? (name === "craftsmen" || name === "notice" ? "side2.mjs" : name === "busstation" ? "side4.mjs" : "props.mjs"));
+const TOWNS = Object.values(FILES).flat(), FIGURES = ["kangal", "frog", "bear", "badger", "orca", "pig", "coil", "tractor", "stand"], PROPS = ["square", "teagarden", "craftsmen", "busstation", "notice", "glass", "board", "blank", "die", "coin", "pole", "stall", "omnibus"];
+const fileOf = (name) => "./" + (Object.keys(FILES).find((f) => FILES[f].includes(name)) ?? (name === "craftsmen" || name === "notice" ? "side2.mjs" : name === "busstation" || name === "omnibus" ? "side4.mjs" : "props.mjs"));
 const RAYS = Number(process.env.RAYS ?? 72);
 
 if (isMainThread) {

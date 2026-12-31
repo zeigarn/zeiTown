@@ -99,7 +99,8 @@ if (kind == 12) {
   // Glaze is thin where it runs over an edge and the clay shows through; in hollows it lies deep.
   float thin = clamp(edge * 1.1 + (broad - .5) * .5 * step(.02, edge), 0., 1.); paint = mix(paint * (.80 + .42 * broad), mix(paint, vec3(.52, .30, .19), .62), thin * (kind == 5 ? .8 : .0)); paint *= 1. - .45 * clamp(-edge, 0., 1.); rough = mix(rough, .5, thin);
   paint *= 1. - .20 * smoothstep(.40, .12, det.b);
-  if (uSheet > 1.5) paint = texture(uMap, vSheet).rgb * (1. - .25 * clamp(-edge, 0., 1.)) * (.9 + .2 * broad);
+  // The signs are weathered: the lamp must not wash their names out.
+  if (uSheet > 1.5) { paint = texture(uMap, vSheet).rgb * (1. - .25 * clamp(-edge, 0., 1.)) * (.9 + .2 * broad); coat *= .4; rough = max(rough, .46); }
   else if (uSheet > .5 && on.y > .8) {
     // Which tile this is, and where on it: the road runs round the square.
     vec2 q = vBoard.xz; float side = q.y > HALF - DEEP ? 0. : q.x > HALF - DEEP ? 1. : q.y < -HALF + DEEP ? 2. : 3.;

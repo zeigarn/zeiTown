@@ -377,8 +377,15 @@ export class Figure {
     this.group.scale.setScalar(SCALE);
     this.stage.add(this.group);
     this.breathe(0);
-    this.stage.ticks.push((dt) => this.breathe(dt));
+    this.stage.ticks.push(this.tick);
     return this;
+  }
+  private tick = (dt: number) => this.breathe(dt);
+  /** Taken off the table for good, without a word. */
+  remove() {
+    this.group.removeFromParent();
+    const at = this.stage.ticks.indexOf(this.tick);
+    if (at >= 0) this.stage.ticks.splice(at, 1);
   }
   /** Once a frame: let the numbers drift to where they want to be, then set the joints. */
   private breathe(dt: number) {

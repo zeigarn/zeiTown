@@ -44,6 +44,7 @@ export class Stage {
     this.gl.toneMapping = NoToneMapping;
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = BasicShadowMap;
+    this.gl.shadowMap.autoUpdate = false;
     setSurfaces(makeSurfaces(this.gl, this.phone ? 256 : 512));
     this.scene.environment = room(this.gl);
     this.scene.environmentIntensity = 0.4;
@@ -52,6 +53,7 @@ export class Stage {
     this.scene.add(this.light, this.light.target);
     this.lens = new Lens(this.gl, this.phone ? 20 : 44, 4);
   }
+  /** The table, the board and the towns named here; the others may follow with `place`. */
   async build(names: (string | null)[]) {
     const table = new Mesh(new PlaneGeometry(60, 60, 1, 1).rotateX(-Math.PI / 2), clay());
     const n = table.geometry.getAttribute("position").count;
@@ -69,18 +71,27 @@ export class Stage {
     this.turntable.add(this.rail());
     this.turntable.add(board.group);
     this.scene.add(this.turntable);
-    await Promise.all(names.map(async (name, i) => {
-      if (!name) return;
-      const s = stopAt(i);
-      const m = await model(name);
-      const { half, C, W, D, P } = DIM;
-      const local = s.corner ? new Vector3(-half + C / 2, 0, half - C / 2) : new Vector3(-half + C + W * ((i % 8) - 0.5), 0, half - D - P / 2);
-      m.group.position.copy(local.applyAxisAngle(new Vector3(0, 1, 0), s.ry));
-      m.group.rotation.y = s.ry;
-      m.material.u.uFrom.value.set(m.group.position.x, m.group.position.z);
-      this.towns[i] = Object.assign(m, { uniforms: m.material.u });
-      this.turntable.add(m.group);
-    }));
+    await Promise.all(names.map((name, i) => (name ? this.place(i, name) : null)));
+  }
+  async place(i: number, name: string) {
+    if (this.towns[i]) return;
+    const s = stopAt(i);
+    const m = await model(name);
+    if (this.towns[i]) return;
+    const { half, C, W, D, P } = DIM;
+    const local = s.corner ? new Vector3(-half + C / 2, 0, half - C / 2) : new Vector3(-half + C + W * ((i % 8) - 0.5), 0, half - D - P / 2);
+    m.group.position.copy(local.applyAxisAngle(new Vector3(0, 1, 0), s.ry));
+    m.group.rotation.y = s.ry;
+    m.material.u.uFrom.value.set(m.group.position.x, m.group.position.z);
+    this.towns[i] = Object.assign(m, { uniforms: m.material.u });
+    this.turntable.add(m.group);
+    this.restless();
+  }
+  /** Shadows are drawn anew only while something under the lamp moves. */
+  private moved = 2;
+  private beat = 0;
+  restless(frames = 2) {
+    this.moved = Math.max(this.moved, frames);
   }
   /** The enamel signs on the sloping rail, one mesh, a little domed as pressed sheet iron is, held by brass screws. */
   private rail() {
@@ -145,12 +156,14 @@ export class Stage {
     return m;
   }
   /** Set a town's state without any show. */
-  set(i: number, level: number, owned: boolean) {
+  set(i: number, level: number, owned: boolean, lit = owned) {
     const t = this.towns[i];
     if (!t) return;
-    if (level > 0 && !t.complete()) void t.rest().then(() => this.set(i, level, owned), () => {});
+    const now = (t.group.userData.set = (Number(t.group.userData.set) || 0) + 1);
+    if (level > 0 && !t.complete()) void t.rest().then(() => { if (t.group.userData.set === now) this.set(i, level, owned, lit); }, () => {});
+    this.restless();
     t.uniforms.uGlaze.value = owned ? 1 : 0;
-    t.uniforms.uLit.value = owned ? 1 : 0;
+    t.uniforms.uLit.value = lit ? 1 : 0;
     t.uniforms.uStands.value = new Vector4(...[1, 2, 3, 4].map((n) => (level >= n ? 1 : 0)));
     for (const p of Object.values(t.parts)) if (p.userData.group) p.visible = level >= p.userData.group;
   }
@@ -178,6 +191,10 @@ export class Stage {
     for (const f of this.ticks) f(dt, this.time);
     this.turntable.updateMatrixWorld();
     world.uBoard.value.copy(this.turntable.matrixWorld).invert();
+    // Breath and flags need no more than every second or third picture; a throw, a walk, a turn of the board need all.
+    this.beat = (this.beat + 1) % (this.phone ? 3 : 2);
+    this.gl.shadowMap.needsUpdate = this.moved > 0 || this.beat === 0;
+    this.moved -= 1;
     this.lens.render(this.scene, this.camera, this.time);
   }
   dispose() {

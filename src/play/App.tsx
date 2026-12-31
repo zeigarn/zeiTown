@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motifPicture } from "../scene/paint";
 import { Stage } from "../scene/stage";
-import { FAMILY_TOWNS, HARBOURS, STOPS, isDeed, type Family, type Harbour, type Town } from "../town/board";
+import { HARBOURS, STOPS, isDeed, stopAt, type Town } from "../town/board";
+import { pack, unpack } from "../town/keep";
+import type { Move } from "../town/minds";
 import * as R from "../town/rules";
-import { COLOURS, type FigureId } from "./figures";
+import { BuyCard, Notice, Offer, Peek } from "./cards";
+import { COLOURS, FIGURES, type FigureId } from "./figures";
+import { Bus, Debt, Help, Inn, Invite, Menu, Towns, Trade, type Wishes } from "./panels";
+import { Face, MenuIcon, MusicIcon, Plate, SoundIcon, Tea } from "./parts";
 import { rngFrom } from "./rng";
-import { THROWS, midGame } from "./setup";
+import { FIRST, Setup, Title, seatsOf, type Seat } from "./setup";
 import { Sounds } from "./sound";
 import { Table } from "./table";
 import { WORDS, type Words } from "./words";
@@ -13,35 +18,46 @@ import { WORDS, type Words } from "./words";
 const q = new URLSearchParams(location.search);
 const film = q.has("film");
 const stored = (k: string) => { try { return localStorage.getItem(`zeitown.${k}`); } catch { return null; } };
-const store = (k: string, v: string) => { try { localStorage.setItem(`zeitown.${k}`, v); } catch { /* private window */ } };
+const store = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(`zeitown.${k}`); else localStorage.setItem(`zeitown.${k}`, v); } catch { /* private window */ } };
 const isPhone = () => innerWidth < 760 || innerHeight > innerWidth * 1.1;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const PACE = { calm: 0.85, brisk: 1.15, quick: 1.9 };
+/** Everything the page keeps between visits, each with something to fall back on. */
+const read = <T,>(k: string, or: T, ok: (v: T) => boolean): T => { try { const v = JSON.parse(stored(k) ?? "null") as T; return v !== null && ok(v) ? v : or; } catch { return or; } };
+const keptWishes = () => read<Wishes>("wishes", { volume: 0.8, muted: false, music: true, calm: reduced.matches, pace: "brisk" }, (v) => typeof v.volume === "number" && v.volume >= 0 && v.volume <= 1 && v.pace in PACE);
+const keptSeats = () => read<Seat[]>("seats", FIRST, (v) => Array.isArray(v) && v.length >= R.MIN_PLAYERS && v.length <= R.MAX_PLAYERS && v.every((s) => FIGURES.includes(s.figure) && typeof s.name === "string") && new Set(v.map((s) => s.figure)).size === v.length);
 
+type Screen = "title" | "setup" | "play";
 export function App() {
-  const [lang, setLang] = useState<"en" | "tr">(() => (q.get("lang") ?? stored("lang") ?? (navigator.language.startsWith("tr") ? "tr" : "en")) === "tr" ? "tr" : "en");
+  const [lang, setLang] = useState<"en" | "tr">(() => ((q.get("lang") ?? stored("lang") ?? (navigator.language.startsWith("tr") ? "tr" : "en")) === "tr" ? "tr" : "en"));
   const w = WORDS[lang];
   const canvas = useRef<HTMLCanvasElement>(null);
   const [table, setTable] = useState<Table | null>(null);
-  const [round, setRound] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [screen, setScreen] = useState<Screen>("title");
   const [sounds] = useState(() => new Sounds());
-  const [vol, setVol] = useState(() => Number(stored("volume") ?? 0.8));
-  const [muted, setMuted] = useState(() => stored("muted") === "1");
-  const words = useRef(w);
-  const live = useRef<Table | null>(null);
+  const [wish, wishes] = useState<Wishes>(keptWishes);
+  const [over, setOver] = useState<"menu" | "help" | null>(null);
+  const [kept, setKept] = useState<R.Game | null>(() => unpack(stored("game"), FIGURES));
+  const [seats, setSeats] = useState<Seat[]>(keptSeats);
+  const [length, setLength] = useState<R.Length>(() => (stored("length") === "full" ? "full" : "short"));
+  const now = useRef({ w, wish });
+  now.current = { w, wish };
+  const rnd = useRef(q.has("seed") ? rngFrom(Number(q.get("seed"))) : Math.random);
 
   useEffect(() => {
-    words.current = w;
     document.documentElement.lang = lang;
-    document.title = w.title;
     store("lang", lang);
-    live.current?.signs(w);
-  }, [lang, w]);
+    table?.signs(w);
+  }, [lang, w, table]);
   useEffect(() => {
-    sounds.set(vol, muted);
-    store("volume", String(vol));
-    store("muted", muted ? "1" : "0");
-  }, [sounds, vol, muted]);
+    sounds.set(wish.volume, wish.muted, wish.music);
+    table?.setPace(PACE[wish.pace]);
+    document.documentElement.classList.toggle("calm", wish.calm);
+    store("wishes", JSON.stringify(wish));
+  }, [sounds, wish, table]);
+  // While one reads the menu, the table waits.
+  useEffect(() => { if (table) table.time.paused = over !== null; }, [table, over]);
 
   useEffect(() => {
     let gone = false;
@@ -56,16 +72,19 @@ export function App() {
         setFailed(true);
         return;
       }
-      sounds.fetch();
       sounds.now = () => stage.time;
       await Promise.all([document.fonts.load('700 40px "Zeigarn"'), document.fonts.load('600 40px "Zeigarn Text"')]);
-      await stage.build(STOPS.map((s, i) => (i <= 8 ? (s.id === "square" || s.id === "teagarden" || isDeed(s) ? s.id : "blank") : s.kind === "corner" ? "square" : "blank")));
-      const rnd = q.has("free") ? Math.random : rngFrom(Number(q.get("seed") ?? 11));
-      const t = new Table({ stage, sounds, game: midGame(words.current), throws: q.has("free") ? [] : THROWS.map((x) => [...x]), free: q.has("free"), calm: () => reduced.matches || q.has("calm"), rnd });
-      t.signs(words.current);
-      await t.build();
+      const t = new Table({ stage, sounds, calm: () => now.current.wish.calm, rnd: rnd.current, save: (g) => { store("game", g.stage === "over" ? null : pack(g)); } });
+      t.signs(now.current.w);
+      try {
+        await t.build();
+      } catch (e) {
+        console.error(e);
+        setFailed(true);
+        return;
+      }
       if (gone) return stage.dispose();
-      live.current = t;
+      sounds.fetch();
       let dpr = Math.min(devicePixelRatio, stage.phone ? 1.6 : 1.4);
       const fit = (jump = false) => {
         stage.resize(innerWidth, innerHeight, dpr);
@@ -89,10 +108,10 @@ export function App() {
         let last = performance.now();
         let slow = 0;
         let seen = 0;
-        const loop = (now: number) => {
+        const loop = (at: number) => {
           frame = requestAnimationFrame(loop);
-          const dt = (now - last) / 1000;
-          last = now;
+          const dt = (at - last) / 1000;
+          last = at;
           if (dt < 0.25) {
             seen += 1;
             slow += (dt - slow) * 0.05;
@@ -109,229 +128,246 @@ export function App() {
       }
       setTable(t);
       hook.ready = true;
+      t.ready.then(() => { hook.whole = true; }, (e) => { console.error(e); setFailed(true); });
     })();
     return () => {
       gone = true;
       cancelAnimationFrame(frame);
       off.forEach((f) => f());
     };
-  }, [round, sounds]);
+  }, [sounds]);
 
-  const again = () => {
-    setTable(null);
-    setRound((r) => r + 1);
+  const tap = useCallback(() => sounds.play("tap", { gain: 0.9 }), [sounds]);
+  const wake = () => void sounds.start().then(() => { sounds.play("wood"); sounds.play("felt", { delay: 0.05 }); });
+  const go = (to: Screen) => {
+    setOver(null);
+    setScreen(to);
+    if (to === "setup") table!.look("guests");
   };
+  const play = (g: R.Game) => {
+    go("play");
+    void table!.start(g);
+  };
+  const changed = useCallback((s: Seat[], l: R.Length) => {
+    setSeats(s);
+    setLength(l);
+    store("seats", JSON.stringify(s));
+    store("length", l);
+    table?.guests(s.map((x) => x.figure));
+  }, [table]);
+  const home = () => {
+    setKept(unpack(stored("game"), FIGURES));
+    table!.rest();
+    go("title");
+  };
+  const deal = (s: Seat[], l: R.Length) => play(R.newGame(seatsOf(s, w, rnd.current), l, rnd.current));
   return (
     <>
-      <canvas ref={canvas} key={round} className="scene" aria-hidden="true" />
-      <header className="tools">
-        <button className="tool" lang={w.other} onClick={() => setLang(w.other as "en" | "tr")}>{w.otherName}</button>
-        <button className="tool square" aria-label={muted ? w.unmute : w.mute} aria-pressed={muted} onClick={() => setMuted((m) => !m)}><SoundIcon off={muted} /></button>
-        <input className="volume" type="range" min={0} max={1} step={0.05} value={vol} aria-label={w.sound} onChange={(e) => { setVol(Number(e.target.value)); setMuted(false); }} style={{ ["--v" as string]: muted ? 0 : vol }} />
-      </header>
-      {failed ? <main className="intro"><p>{w.failed}</p></main> : table ? <Play table={table} w={w} sounds={sounds} again={again} resumed={round > 0} /> : <main className="intro"><h1 className="name">ZeiTown</h1><p role="status" className="loading">{w.loading}</p></main>}
+      <canvas ref={canvas} className="scene" aria-hidden="true" />
+      {failed ? <main className="intro"><h1 className="name">ZeiTown</h1><p>{w.failed}</p></main> : !table ? <main className="intro"><h1 className="name">ZeiTown</h1><p role="status" className="loading">{w.loading}</p></main> : (
+        <>
+          {screen === "title" && <Title key={String(!!kept)} w={w} kept={kept} help={() => { tap(); setOver("help"); }} begin={() => { wake(); go("setup"); }} resume={() => { wake(); play(kept!); }} />}
+          {screen === "setup" && <Setup w={w} first={seats} length={length} tap={tap} changed={changed} back={() => { table.rest(); go("title"); }} start={(s, l) => { tap(); deal(s, l); }} />}
+          {screen === "play" && <Play table={table} w={w} sounds={sounds} tap={tap} held={over !== null} again={() => { tap(); deal(seats, length); }} home={home} />}
+          <nav className={`tools${screen === "play" ? " playing" : ""}`} aria-label={w.menu}>
+            <button type="button" className="tool" aria-label={w.sound} aria-pressed={!wish.muted} onClick={() => wishes({ ...wish, muted: !wish.muted })}><SoundIcon off={wish.muted} /></button>
+            <button type="button" className="tool" aria-label={w.music} aria-pressed={wish.music} onClick={() => wishes({ ...wish, music: !wish.music })}><MusicIcon off={!wish.music} /></button>
+            <button type="button" className="tool" aria-label={w.menu} aria-expanded={over === "menu"} onClick={() => { tap(); setOver(over === "menu" ? null : "menu"); }}><MenuIcon /></button>
+          </nav>
+          {over === "menu" && <div className="over"><Menu w={w} wish={wish} setWish={(v) => wishes({ ...wish, ...v })} setLang={setLang} close={() => setOver(null)} help={() => setOver("help")} leave={screen === "play" ? home : undefined} /></div>}
+          {over === "help" && <div className="over"><Help w={w} close={() => setOver(null)} /></div>}
+        </>
+      )}
     </>
   );
 }
 
-function Play({ table, w, sounds, again, resumed }: { table: Table; w: Words; sounds: Sounds; again: () => void; resumed: boolean }) {
+type Panel = "trade" | "invite" | { of: string } | { peek: number } | null;
+function Play({ table, w, sounds, tap, held, again, home }: { table: Table; w: Words; sounds: Sounds; tap: () => void; held: boolean; again: () => void; home: () => void }) {
   const v = useSyncExternalStore(table.subscribe, table.snapshot);
   const g = v.game;
-  const p = R.active(g);
-  const mine = !p.mind && !v.busy && !v.over;
-  const stop = STOPS[p.pos];
-  const buying = g.stage === "buy" && !p.mind && isDeed(stop) && !v.over;
+  const [panel, setPanel] = useState<Panel>(null);
   const [stamped, setStamped] = useState(false);
-  const label = (name: string) => w.figures[g.players.find((x) => x.name === name)?.figure ?? ""] ?? name;
-  const named = (l: (typeof v.lines)[number]) => w.line(l.k, { ...l.p, ...(l.p?.name ? { name: label(String(l.p.name)) } : {}), ...(l.p?.other ? { other: label(String(l.p.other)) } : {}) });
-  const tap = () => sounds.play("tap", { gain: 0.9 });
-  const move = useCallback((m: Parameters<Table["move"]>[0]) => void table.move(m), [table]);
-  useEffect(() => table.setCard(buying && !stamped), [table, buying, stamped]);
+  const act = useCallback((m: Move) => void table.move(m), [table]);
+  const show = useCallback((stop: number | null) => table.setCard(true, stop), [table]);
+  const p = g ? R.active(g) : null;
+  const mine = !!p && !p.mind && !v.busy && !v.over;
+  const stop = p ? STOPS[p.pos] : STOPS[0];
+  const stage = mine ? g!.stage : null;
+  const buying = stage === "buy" && isDeed(stop);
+  const forced = stage === "debt" || stage === "bus" || stage === "craftsmen";
+  const paper = !!v.notice || !!v.ask;
+  const peek = panel && typeof panel === "object" && "peek" in panel ? panel.peek : null;
+  const free = stage === "roll" || stage === "end";
+  // A panel belongs to a moment; when that is over, so is the panel.
+  const open = panel !== null && !buying && !forced && !paper && !v.over && (mine || peek !== null || typeof panel === "object") ? panel : null;
+  useEffect(() => {
+    if (v.over) return;
+    if (buying) table.setCard(!stamped, stamped ? null : p!.pos);
+    else if (v.ask) table.setCard(true, STOPS.indexOf(stopAt([...v.ask.take, ...v.ask.give][0])));
+    else if (v.notice || peek !== null) table.setCard(true, peek);
+    else if (!open && !forced) table.setCard(false);
+    else if (!v.busy) table.setCard(true);
+    // The pose follows the card, not every change of the game.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table, buying, stamped, open, forced, v.notice, v.ask, v.busy, v.over, peek]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setPanel(null), [v.turn, v.over]);
 
   // Several things to choose from: the group takes the focus, so that a stray Enter does nothing and Tab leads in.
   const acts = useRef<HTMLElement>(null);
-  const choosing = mine && g.stage === "end";
+  const choosing = stage === "end" && !open && !held;
   useEffect(() => { if (choosing) acts.current?.focus({ preventScroll: true }); }, [choosing]);
 
-  if (!v.started)
-    return (
-      <main className="intro">
-        <h1 className="name">ZeiTown</h1>
-        <p>{w.intro}</p>
-        <Plate big focus onClick={() => { void sounds.start().then(() => { sounds.play("wood"); sounds.play("felt", { delay: 0.05 }); }); void table.begin(); }}>{resumed ? w.replay : w.begin}</Plate>
-      </main>
-    );
+  // How much room the purses take on a phone, for all that lies under them.
+  const size = !g ? 0 : g.players.length > 4 ? 118 : g.players.length > 2 ? 122 : 66;
+  useEffect(() => { document.documentElement.style.setProperty("--purses", `${size}px`); }, [size]);
+
+  // The board itself: a press looks at a stop, a drag turns it, a press while others play hurries them.
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>(".scene")!;
+    let from: { x: number; y: number; moved: boolean } | null = null;
+    const down = (e: PointerEvent) => { from = { x: e.clientX, y: e.clientY, moved: false }; };
+    const move = (e: PointerEvent) => {
+      if (!from || held) return;
+      const dx = e.clientX - from.x;
+      if (!from.moved && Math.abs(dx) < 9) return;
+      from.moved = true;
+      from.x = e.clientX;
+      table.turnBoard((dx / innerWidth) * 2.6);
+    };
+    const up = (e: PointerEvent) => {
+      const f = from;
+      from = null;
+      if (!f || f.moved || held) return;
+      if (table.view.busy) return table.hurry();
+      const s = table.under(e.clientX, e.clientY);
+      if (s !== null && free) setPanel({ peek: s });
+    };
+    const key = (e: KeyboardEvent) => {
+      if (held || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.target instanceof HTMLInputElement) return;
+      table.turnBoard(e.key === "ArrowLeft" ? Math.PI / 4 : -Math.PI / 4);
+    };
+    el.addEventListener("pointerdown", down);
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("keydown", key);
+    return () => { el.removeEventListener("pointerdown", down); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("keydown", key); };
+  }, [table, free, held]);
+
+  if (!g || !p) return null;
+  const shown = g.players[v.turn];
   const last = v.lines[v.lines.length - 1];
   const total = g.dice ? g.dice[0] + g.dice[1] : 0;
-  const leads = (steps: number) => {
-    const s = STOPS[(p.pos + steps + STOPS.length) % STOPS.length];
+  const leads = (id: string, pays = true) => {
+    const s = stopAt(id);
     const d = isDeed(s) ? g.deeds[s.id] : null;
-    return `${w.place(s.id)}${!d || !isDeed(s) ? "" : !d.owner ? `, ${w.sale(s.price)}` : d.owner === p.id ? `, ${w.deed.yours}` : `, ${w.pay(R.rentOf(g, s.id))}`}`;
+    if (!d || !isDeed(s)) return "";
+    return !d.owner ? w.sale(s.price) : d.owner === p.id ? w.deed.yours : pays && !d.pawned ? w.pay(R.rentOf(g, s.id)) : w.free;
   };
-  const builds = mine && g.stage === "end" ? R.deedsOf(g, p.id).filter((s): s is Town => s.kind === "town" && !R.blocked(g, "build", s.id) && STOPS.indexOf(s) < 8) : [];
+  const ahead = (steps: number) => {
+    const { id } = STOPS[(p.pos + steps + STOPS.length) % STOPS.length];
+    const l = leads(id);
+    return `${w.place(id)}${l ? `, ${l}` : ""}`;
+  };
+  const builds = stage === "end" ? R.deedsOf(g, p.id).filter((s): s is Town => s.kind === "town" && !R.blocked(g, "build", s.id)).sort((a, b) => g.calendar.indexOf(a.family) - g.calendar.indexOf(b.family)).slice(0, table.phone ? 1 : 2) : [];
+  const common = { g, w, act, tap, show };
+  const shut = () => { tap(); setPanel(null); };
+  const canTrade = R.inPlay(g).length > 1 && R.inPlay(g).some((x) => R.deedsOf(g, x.id).length > 0);
+  const reader = g.players[v.turn];
   return (
-    <main className="play">
-      <section className="purses">
+    <main className={`play n${g.players.length > 4 ? "many" : g.players.length > 2 ? "some" : "two"}`}>
+      <ul className="purses">
         {g.players.map((x, i) => (
-          <article key={x.id} className={`purse${i === g.turn && !v.over ? " on" : ""}`} style={{ ["--own" as string]: COLOURS[x.figure as FigureId] }}>
-            <img src={`${import.meta.env.BASE_URL}figures/${x.figure}.webp`} alt="" width={56} height={56} />
-            <div>
-              <h2>{w.figures[x.figure]}</h2>
-              <p className="cash">{v.cash[x.id].toLocaleString(w.lang)}<span className="unseen"> akçe</span></p>
-            </div>
-            <p className="glasses" role="img" aria-label={w.tea(x.tea)}>{[0, 1, 2].map((k) => <Tea key={k} full={k < x.tea} />)}</p>
-          </article>
+          <li key={x.id}>
+            <button type="button" className={`purse${i === v.turn && !v.over ? " on" : ""}${x.out ? " out" : ""}`} style={{ ["--own" as string]: COLOURS[x.figure as FigureId] }} disabled={x.out || v.over || (!mine && !v.busy)} aria-label={`${x.name}, ${w.money(v.cash[x.id] ?? 0)}, ${w.tea(v.tea[x.id] ?? 0)}`} onClick={() => { tap(); setPanel({ of: x.id }); }}>
+              <Face figure={x.figure} size={56} />
+              <span className="name">{x.name}</span>
+              <span className="cash">{x.out ? "" : w.num(v.cash[x.id] ?? 0)}</span>
+              <span className="glasses" aria-hidden="true">{[0, 1, 2].map((k) => <Tea key={k} full={k < (v.tea[x.id] ?? 0)} />)}</span>
+            </button>
+          </li>
         ))}
-      </section>
-      <Week g={g} w={w} />
-      <div className="unseen" role="log" aria-live="polite">{v.lines.map((l) => <p key={l.n}>{named(l)}</p>)}</div>
-      {buying && isDeed(stop) && !v.busy && (
-        <DeedCard key={stop.id} g={g} s={stop} w={w} sounds={sounds} stamped={stamped} leave={() => { sounds.play("slip"); move({ do: "decline" }); }} buy={() => { setStamped(true); void table.time.wait(0.75).then(() => { move({ do: "buy" }); setStamped(false); }); }} />
-      )}
-      {v.over ? (
-        <section className="finish" role="dialog" aria-label={w.over}>
-          <h2>{w.over}</h2>
-          <p>{w.overText}</p>
-          <Plate focus onClick={() => { tap(); again(); }}>{w.replay}</Plate>
-        </section>
-      ) : (
-        <div className={`foot${buying ? " under" : ""}`}>
-        <p className="caption" aria-hidden="true" key={last?.n}>{last ? named(last) : ""}</p>
-        <section className="acts" ref={acts} tabIndex={-1} aria-label={mine ? w.choose : w.waits(w.figures[p.figure])}>
-          {mine && g.stage === "roll" && <Plate big focus onClick={() => { tap(); move({ do: "roll" }); }}>{w.roll}</Plate>}
-          {mine && g.stage === "walk" && (
-            <>
-              {p.tea > 0 && total > 1 && <Plate quiet note={`${leads(total - 1)}. ${w.teaFor}`} onClick={() => { tap(); move({ do: "go", nudge: -1 }); }}>{w.less(total - 1)}</Plate>}
-              <Plate big focus note={leads(total)} onClick={() => { tap(); move({ do: "go", nudge: 0 }); }}>{w.walk(total)}</Plate>
-              {p.tea > 0 && <Plate quiet note={`${leads(total + 1)}. ${w.teaFor}`} onClick={() => { tap(); move({ do: "go", nudge: 1 }); }}>{w.more(total + 1)}</Plate>}
-            </>
-          )}
-          {mine && g.stage === "ferry" && (
-            <>
-              {HARBOURS.filter((h) => h.id !== stop.id).map((h) => <Plate key={h.id} quiet onClick={() => { tap(); move({ do: "ferry", to: h.id }); }}>{w.ferry(w.place(h.id), R.RULES.ferryFare)}</Plate>)}
-              <Plate focus onClick={() => { tap(); move({ do: "decline" }); }}>{w.stay}</Plate>
-            </>
-          )}
-          {mine && (g.stage === "bus" || g.stage === "craftsmen") && <Plate focus onClick={() => { tap(); move({ do: "decline" }); }}>{w.end}</Plate>}
-          {mine && g.stage === "debt" && <Plate focus onClick={() => { tap(); move({ do: "payDebt" }); }}>{w.money(g.debt?.amount ?? 0)}</Plate>}
-          {mine && g.stage === "end" && (
-            <>
-              {builds.map((s) => <Plate key={s.id} quiet onClick={() => { tap(); move({ do: "work", what: "build", id: s.id }); }}>{w.build(w.place(s.id), g.deeds[s.id].level + 1, R.buildCost(s, g.deeds[s.id].level + 1))}</Plate>)}
-              <Plate onClick={() => { tap(); move({ do: "end" }); }}>{w.end}</Plate>
-            </>
-          )}
-        </section>
+      </ul>
+      <Week g={g} week={v.week} day={v.day} w={w} />
+      <div className="unseen" role="log" aria-live="polite">{v.lines.map((l) => <p key={l.n}>{w.line(l.k, l.p ?? {})}</p>)}</div>
+
+      {buying && isDeed(stop) && <BuyCard key={stop.id} g={g} s={stop} w={w} sounds={sounds} stamped={stamped} leave={() => { sounds.play("slip"); act({ do: "decline" }); }} buy={() => { setStamped(true); window.setTimeout(() => { act({ do: "buy" }); setStamped(false); }, 750); }} />}
+      {v.notice && <Notice id={v.notice} w={w} name={reader.name} person={!reader.mind} read={() => { sounds.play("slip"); table.read(); }} />}
+      {v.ask && <Offer g={g} t={v.ask} w={w} reply={(yes) => { tap(); table.reply(yes); }} />}
+      {stage === "debt" && <Debt {...common} />}
+      {stage === "bus" && <Bus {...common} leads={leads} />}
+      {stage === "craftsmen" && <Inn {...common} />}
+      {open === "trade" && free && <Trade key={v.turn} {...common} close={shut} refused={v.refused} />}
+      {open === "invite" && free && <Invite {...common} close={shut} />}
+      {open && typeof open === "object" && "of" in open && <Towns key={open.of} {...common} who={open.of} live={free && open.of === p.id} close={shut} />}
+      {peek !== null && open && <Peek g={g} stop={peek} w={w} sounds={sounds} close={shut} />}
+
+      {v.over ? <Ending g={g} w={w} again={again} home={home} /> : (
+        <div className={`foot${buying || open || forced || paper ? " under" : ""}`}>
+          <p className="caption" aria-hidden="true" key={last?.n}>{last ? w.line(last.k, last.p ?? {}) : ""}</p>
+          <section className="acts" ref={acts} tabIndex={-1} aria-label={mine ? w.choose : w.waits(shown.name)}>
+            {v.busy && g.players[v.turn].mind && !v.ask && <button type="button" className="tool hurry" onClick={() => table.hurry()}>{w.hurry}</button>}
+            {stage === "roll" && <Plate big focus={!open && !held} onClick={() => { tap(); act({ do: "roll" }); }}>{w.roll}</Plate>}
+            {stage === "walk" && (
+              <>
+                {p.tea > 0 && <Plate quiet note={`${ahead(total - 1)}. ${w.teaFor}`} onClick={() => { tap(); act({ do: "go", nudge: -1 }); }}>{w.less(total - 1)}</Plate>}
+                <Plate big focus={!held} note={ahead(total)} onClick={() => { tap(); act({ do: "go", nudge: 0 }); }}>{w.walk(total)}</Plate>
+                {p.tea > 0 && <Plate quiet note={`${ahead(total + 1)}. ${w.teaFor}`} onClick={() => { tap(); act({ do: "go", nudge: 1 }); }}>{w.more(total + 1)}</Plate>}
+              </>
+            )}
+            {stage === "ferry" && (
+              <>
+                {HARBOURS.filter((h) => h.id !== stop.id).map((h) => <Plate key={h.id} quiet note={leads(h.id, false)} onClick={() => { tap(); act({ do: "ferry", to: h.id }); }}>{w.ferry(w.place(h.id), R.RULES.ferryFare)}</Plate>)}
+                <Plate focus={!held} onClick={() => { tap(); act({ do: "decline" }); }}>{w.stay}</Plate>
+              </>
+            )}
+            {stage === "end" && (
+              <>
+                {builds.map((s) => <Plate key={s.id} quiet onClick={() => { tap(); act({ do: "work", what: "build", id: s.id }); }}>{w.build(w.place(s.id), g.deeds[s.id].level + 1, R.buildCost(s, g.deeds[s.id].level + 1))}</Plate>)}
+                <Plate onClick={() => { tap(); act({ do: "end" }); }}>{w.end}</Plate>
+              </>
+            )}
+            {free && (
+              <div className="affairs">
+                {R.deedsOf(g, p.id).length > 0 && <button type="button" className="tool" onClick={() => { tap(); setPanel({ of: p.id }); }}>{w.mine}</button>}
+                {canTrade && <button type="button" className="tool" onClick={() => { tap(); setPanel("trade"); }}>{w.trade}</button>}
+                {(Object.keys(w.family) as (keyof Words["family"])[]).some((f) => R.canInvite(g, f)) && <button type="button" className="tool" onClick={() => { tap(); setPanel("invite"); }}>{w.invite}</button>}
+              </div>
+            )}
+          </section>
         </div>
       )}
     </main>
   );
 }
 
-/** An enamelled plate one can press. */
-function Plate({ children, onClick, big, quiet, note, focus }: { children: ReactNode; onClick: () => void; big?: boolean; quiet?: boolean; note?: string; focus?: boolean }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (focus) ref.current?.focus({ preventScroll: true }); }, [focus]);
-  return <button ref={ref} className={`plate${big ? " big" : ""}${quiet ? " quiet" : ""}`} onClick={onClick}><span>{children}</span>{note && <small>{note}</small>}</button>;
-}
-
-/** Buying takes a held press: the stamp comes down when the ring has closed. Assistive tools press twice instead. */
-function Hold({ onDone, label, hint, again, off }: { onDone: () => void; label: string; hint: string; again: string; off: boolean }) {
-  const [on, setOn] = useState(false);
-  const [armed, setArmed] = useState(false);
-  const timer = useRef(0);
-  const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => { ref.current?.focus({ preventScroll: true }); return () => clearTimeout(timer.current); }, []);
-  const down = () => {
-    if (off || timer.current) return;
-    setOn(true);
-    timer.current = window.setTimeout(() => { timer.current = 0; setOn(false); onDone(); }, 620);
-  };
-  const up = () => {
-    clearTimeout(timer.current);
-    timer.current = 0;
-    setOn(false);
-  };
+function Ending({ g, w, again, home }: { g: R.Game; w: Words; again: () => void; home: () => void }) {
+  const list = [...g.players].sort((a, b) => Number(a.out) - Number(b.out) || R.worth(g, b.id) - R.worth(g, a.id));
+  const first = g.players.filter((p) => g.winners.includes(p.id));
   return (
-    <button ref={ref} className={`plate hold${on ? " on" : ""}`} disabled={off} onPointerDown={(e) => { if (e.button === 0) down(); }} onPointerUp={up} onPointerLeave={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!e.repeat) down(); } }} onKeyUp={up} onBlur={up}
-      onClick={(e) => { if (e.detail === 0) { if (armed) onDone(); else setArmed(true); } }}>
-      <span>{armed ? again : label}</span><small>{hint}</small>
-    </button>
-  );
-}
-
-function DeedCard({ g, s, w, sounds, stamped, buy, leave }: { g: R.Game; s: Town | Harbour; w: Words; sounds: Sounds; stamped: boolean; buy: () => void; leave: () => void }) {
-  const p = R.active(g);
-  const short = p.cash < s.price;
-  useEffect(() => { sounds.play("paper"); sounds.play("slip", { delay: 0.12, gain: 0.7 }); }, [sounds]);
-  // As if it were already yours.
-  const own = R.copy(g);
-  own.deeds[s.id].owner = p.id;
-  const rent = (level: number) => R.rentOf(own, s.id, level, false).toLocaleString(w.lang);
-  const kin = s.kind === "town" ? FAMILY_TOWNS[s.family] : HARBOURS;
-  const all = s.kind === "town" && kin.every((k) => own.deeds[k.id].owner === p.id);
-  const rows: [string, string][] = s.kind === "town" ? [[w.deed.bare, rent(0)], ...w.deed.houses.map((h, i): [string, string] => [h, rent(i + 1)]), [w.deed.landmark, rent(4)]] : R.RULES.harbourRent.map((r, i) => [w.deed.harbours[i], String(r)]);
-  return (
-    <section className={`deed${stamped ? " stamped" : ""}`} role="dialog" aria-label={`${w.deed.of}: ${w.place(s.id)}`}>
-      <div className="paper">
-        <header style={{ ["--family" as string]: s.kind === "town" ? FAMILY_COLOUR[s.family] : "#0c5a5f" }}>
-          <img src={motifPicture(s.kind === "town" ? s.family : "harbour")} alt="" width={76} height={76} />
-          <p>{s.kind === "town" ? w.deed.of : w.deed.harbour}</p>
-          <h2>{w.place(s.id)}</h2>
-        </header>
-        <table>
-          <caption>{w.deed.rent}</caption>
-          <tbody>{rows.map(([a, b]) => <tr key={a}><th scope="row">{a}</th><td>{b}</td></tr>)}</tbody>
-        </table>
-        <ul className="kin" aria-label={w.deed.family}>
-          {kin.map((k) => {
-            const o = R.playerById(g, g.deeds[k.id].owner);
-            return <li key={k.id} className={k.id === s.id ? "this" : ""}><i style={{ background: o ? COLOURS[o.figure as FigureId] : "transparent" }} />{w.place(k.id)}<span className="unseen"> ({o ? (o === p ? w.deed.yours : w.figures[o.figure]) : w.deed.free})</span></li>;
-          })}
-        </ul>
-        <p className="fine">{all ? w.deed.completes : s.kind === "town" ? w.deed.market : ""}</p>
-        <div className="mark" aria-hidden="true"><Stamp text={w.deed.sold} /></div>
-      </div>
-      <div className="choice">
-        <Hold off={short || stamped} label={w.deed.buy(w.money(s.price))} hint={short ? w.deed.short : w.deed.hold} again={w.deed.again} onDone={() => { sounds.play("stamp", { gain: 1.1 }); sounds.play("book", { gain: 1, rate: 0.8 }); sounds.play("block", { gain: 0.55, rate: 0.72, delay: 0.006 }); sounds.play("paper", { gain: 0.5, delay: 0.14, rate: 1.2 }); buy(); }} />
-        <button className="leave" onClick={leave} disabled={stamped}>{w.deed.leave}</button>
-      </div>
+    <section className="finish" role="dialog" aria-label={first.length > 1 ? w.overTie : w.over(first[0].name)}>
+      <h2>{first.length > 1 ? w.overTie : w.over(first[0].name)}</h2>
+      <ol>
+        {list.map((p) => {
+          const all = R.worth(g, p.id);
+          return <li key={p.id} className={g.winners.includes(p.id) ? "first" : ""}><Face figure={p.figure} size={40} /><span>{p.name}<small>{p.out ? w.gone : w.sum(p.cash, all - p.cash)}</small></span><b>{p.out ? "" : w.num(all)}</b></li>;
+        })}
+      </ol>
+      <div className="pair"><Plate focus onClick={again}>{w.replay}</Plate><Plate quiet onClick={home}>{w.home}</Plate></div>
     </section>
   );
 }
-const FAMILY_COLOUR: Record<Family, string> = { timber: "#6b3f24", white: "#1f5f8f", rock: "#a85a35", stone: "#8f6420", marble: "#3f6f68", castle: "#2c5675", highland: "#40602b" };
-
-/** Pressed by hand, so the ink is not even. */
-function Stamp({ text }: { text: string }) {
-  return (
-    <svg viewBox="0 0 200 200" width="170" height="170">
-      <filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="4" seed="4" /><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.5" /><feComposite in="SourceGraphic" operator="in" /></filter>
-      <g filter="url(#ink)" fill="none" stroke="#a5281a" strokeWidth="5">
-        <circle cx="100" cy="100" r="90" /><circle cx="100" cy="100" r="80" strokeWidth="2.5" />
-        <path d="M58 84V62l42-24 42 24v22M70 84V68h20v16M110 84V68h20v16" strokeWidth="4.5" strokeLinejoin="round" />
-        <path d="M14 92h172v38H14z" fill="#a5281a" />
-        <path d="M66 146h68M78 158h44" strokeWidth="4.5" strokeLinecap="round" />
-        <text x="100" y="122" textAnchor="middle" fill="#efece4" stroke="none" fontFamily="Zeigarn" fontWeight="700" fontSize={text.length > 5 ? 31 : 36} letterSpacing="1">{text}</text>
-      </g>
-    </svg>
-  );
-}
-
-function Week({ g, w }: { g: R.Game; w: Words }) {
+function Week({ g, week, day, w }: { g: R.Game; week: R.Game["calendar"]; day: number; w: Words }) {
   return (
     <ol className="week" aria-label={w.week}>
-      {g.calendar.map((f, i) => (
-        <li key={`${f}${i}`} className={i ? "" : "today"} title={w.family[f]}>
+      {week.map((f, i) => (
+        // After the last day there is no market.
+        <li key={`${f}${i}`} className={`${i ? "" : "today"}${day + i > g.days ? " past" : ""}`} title={w.family[f]}>
           <img src={motifPicture(f)} alt={i ? w.family[f] : ""} width={30} height={30} />
-          {!i && <span>{w.family[f]}<small>{w.today}</small></span>}
+          {!i && <span>{w.family[f]}<small>{w.day(day, g.days)}</small></span>}
         </li>
       ))}
     </ol>
   );
 }
-const Tea = ({ full }: { full: boolean }) => (
-  <svg viewBox="0 0 16 22" width="13" height="18" aria-hidden="true"><path d="M3.2 1.5h9.6c.1 3-2.4 4.6-2.4 7.3 0 2.8 3 4 3 7.2 0 2.6-2 4-5.4 4s-5.4-1.4-5.4-4c0-3.200 3-4.400 3-7.200 0-2.700-2.500-4.300-2.400-7.300z" fill={full ? "#c04a12" : "none"} stroke="#f1e6d2" strokeWidth="1.300" /></svg>
-);
-const SoundIcon = ({ off }: { off: boolean }) => (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor" />{off ? <path d="M16 9.500l5 5M21 9.500l-5 5" /> : <path d="M15.500 9a4.200 4.200 0 010 6M18.200 6.500a8 8 0 010 11" />}</svg>
-);
