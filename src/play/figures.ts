@@ -247,7 +247,7 @@ const WAYS: Record<FigureId, Way> = {
   },
   coil: {
     hang: { spark1: "ring", spark2: "ring", spark3: "ring" },
-    acts: [{ dur: 2.2, heard: [[0.5, "rim", 0.1, 1.9], [0.68, "rim", 0.08, 2]] }, { dur: 1.8, heard: [[0.12, "clack", 0.06, 2], [0.5, "clack", 0.05, 2]] }],
+    acts: [{ dur: 2.2, heard: [[0.22, "buzz", 0.3, 1], [0.68, "rim", 0.08, 2]] }, { dur: 1.8, heard: [[0.12, "clack", 0.06, 2], [0.5, "clack", 0.05, 2]] }],
     pose(j, r, p) {
       const [charge, jump] = [doing(p, 0) * hold(p.k, 0.45, 0.15), doing(p, 1) * hold(p.k, 0.1)];
       const hum = p.extra;
@@ -261,11 +261,11 @@ const WAYS: Record<FigureId, Way> = {
     dur: 0.42, rest: 0.03, end: 0.26, strides: 0.4, air: (k) => 0.03 * hold(k, 0.25), pace: (k) => mix(k, ease.soft(k), 0.75),
     lean(b, p, k) { p.extra = max(p.extra, 0.6 * bow(k)); b.rotation.set(0.085 * sin(k * PI * 2), 0, 0); },
     settle(b, _p, k, _side, last) { b.rotation.set(last ? -0.04 * sin(k * PI * 2) * (1 - k) : 0, 0, 0); },
-    feet: [["slip", 0.24, 0.62]], land: [["rim", 0.3, 0.9], ["wood", 0.3, 1.2]], turn: ["slip", 0.16, 0.8], hop: 0,
+    feet: [["slip", 0.24, 0.62], ["buzz", 0.16, 1.15, 0.05]], land: [["rim", 0.3, 0.9], ["wood", 0.3, 1.2]], turn: ["slip", 0.16, 0.8], hop: 0,
   },
   tractor: {
     hang: { pipe: "body", key: "body", wheel: "body", flap: "pipe" },
-    acts: [{ dur: 1.9, heard: [[0.12, "felt", 0.2, 0.9], [0.24, "felt", 0.2, 1], [0.35, "felt", 0.22, 1.1], [0.45, "felt", 0.22, 1.2], [0.54, "felt", 0.22, 1.3], [0.63, "felt", 0.2, 1.3], [0.74, "felt", 0.16, 1.1], [0.88, "felt", 0.12, 0.9]] }, { dur: 2, heard: [[0.1, "clack", 0.05, 1.9], [0.2, "clack", 0.05, 2], [0.3, "clack", 0.05, 1.9], [0.4, "clack", 0.05, 2], [0.5, "clack", 0.05, 1.9], [0.6, "clack", 0.05, 2]] }, { dur: 2.2, heard: [[0.15, "felt", 0.14, 1.1], [0.6, "felt", 0.14, 1.1]] }],
+    acts: [{ dur: 1.9, heard: [[0.12, "felt", 0.2, 0.9], [0.24, "felt", 0.2, 1], [0.35, "felt", 0.22, 1.1], [0.45, "felt", 0.22, 1.2], [0.54, "felt", 0.22, 1.3], [0.63, "felt", 0.2, 1.3], [0.74, "felt", 0.16, 1.1], [0.88, "felt", 0.12, 0.9]] }, { dur: 2, heard: [[0.1, "key", 0.5, 1]] }, { dur: 2.2, heard: [[0.15, "felt", 0.14, 1.1], [0.6, "felt", 0.14, 1.1]] }],
     pose(j, _r, p) {
       const [rev, wind, shunt] = [doing(p, 0) * hold(p.k, 0.3), doing(p, 1) * hold(p.k, 0.15), doing(p, 2)];
       const work = min(1, rev + p.go + p.joy * 0.8);

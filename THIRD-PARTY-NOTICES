@@ -4,11 +4,8 @@ Zeigarn Bold, Zeigarn Text (src/assets/fonts)
   The code is under the PolyForm Noncommercial License 1.0.0. The Zeigarn typefaces, the name and the icon are not:
   see src/assets/fonts/Zeigarn-FONT-LICENSE.txt.
 
-Zilla Slab, Libre Franklin (src/fonts)
-  SIL Open Font License 1.1.
-
-three.js, meshoptimizer, cannon-es, React, Zustand (npm packages)
+three.js, meshoptimizer, cannon-es, React (npm packages)
   MIT License. Full texts in each package under node_modules.
 
-Sounds (public/sounds)
-  CC0 recordings and sounds made in code; one row per file in CREDITS.md.
+Sounds and music (public/sounds, public/music)
+  CC0 recordings; one row per file in CREDITS.md.

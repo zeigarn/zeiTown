@@ -28,6 +28,9 @@ export class Camera {
   swing = 0;
   /** Hurries along with the clock. */
   rate = 1;
+  /** Something that rides: the eyes stay on it, however the board turns meanwhile. */
+  follow: { position: Vector3 } | null = null;
+  private held = 0;
   private spun = 0;
   private speed = { at: new Vector3(), dist: 0, az: 0, el: 0, right: 0, up: 0, blur: 0, deep: 0, spin: 0 };
   private stage: Stage;
@@ -61,6 +64,12 @@ export class Camera {
     [this.spun, s.spin] = this.spring(this.spun, s.spin, this.spin + this.swing, dt);
     if (Math.abs(this.spun - this.stage.turntable.rotation.y) > 1e-5) this.stage.restless();
     this.stage.turntable.rotation.y = this.spun;
+    this.held = this.follow ? Math.min(1, this.held + dt / 0.6) : 0;
+    if (this.follow) {
+      const p = this.follow.position.clone().applyAxisAngle(new Vector3(0, 1, 0), this.spun);
+      n.at.lerp(p.setY(p.y + 0.2), 1 - Math.exp(-dt * (1 + 32 * this.held ** 2)));
+      s.at.set(0, 0, 0);
+    }
     const q = 1 - Math.exp(-dt * 3);
     this.drift.x += (this.pointer.x - this.drift.x) * q;
     this.drift.y += (this.pointer.y - this.drift.y) * q;

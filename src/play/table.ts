@@ -187,6 +187,7 @@ export class Table {
     this.time.paused = false;
     this.hurried = false;
     this.camera.swing = 0;
+    this.camera.follow = null;
     this.coins.clear();
     if (this.ride) this.ride.coach.visible = this.ride.ship.visible = false;
     for (const id of [...this.flags.all.keys()]) this.flags.drop(id);
@@ -357,7 +358,7 @@ export class Table {
       at.x = place.corner ? at.x + (ph ? 0.05 : 0.5) : mix(at.x, 0, 0.06);
       at.y = shot === "town" ? 0.32 : 0.26;
       const right = this.card && !ph ? -0.16 : 0;
-      const up = ph ? (this.card ? 0.235 : shot === "town" ? 0.08 : 0.1) : shot === "town" ? 0 : 0.035;
+      const up = ph ? (this.card ? 0.235 : shot === "town" ? 0.08 : 0.1) : shot === "town" ? 0.02 : 0.095;
       pose = shot === "town" ? { at, dist: ph ? 9.6 : 6, az: at.x * -2 + 10, el: 25, right, up, blur: 2 } : { at, dist: ph ? 9.6 : 7.2, az: at.x * -2.4 - 6, el: ph ? 31 : 26, right, up, blur: 1.15, deep: 0.25 };
     }
     cam.goal = pose;
@@ -538,6 +539,10 @@ export class Table {
     const { sounds } = this.o;
     const ride = leg.by === "foot" ? null : leg.by === "ferry" ? this.ride?.ship : this.ride?.coach;
     let from = f.group.position.clone();
+    const follow = (r: Group, dist: number) => {
+      this.camera.follow = r;
+      this.camera.goal = { ...this.camera.goal, dist: this.phone ? dist * 1.4 : dist, az: -6, el: this.phone ? 32 : 28, right: 0, up: this.phone ? 0.1 : 0.05, blur: 1.2, deep: 0 };
+    };
     const place = (stop: number) => {
       this.at[n.who] = stop;
       this.slot[n.who] = this.free(stop, n.who);
@@ -554,16 +559,23 @@ export class Table {
       const deck = 0.17;
       await this.time.run(0.35, (k) => { f.group.position.y = 0.002 + Math.sin(k * Math.PI) * 0.35 + deck * k; ride.scale.setScalar(0.001 + 1.25 * k); }, ease.soft);
       sounds.play("splash", { gain: 0.8 });
-      this.camera.pace = 0.75;
-      this.aim("figure");
-      await this.time.run(this.o.calm() ? 0.4 : 2.3, (k) => {
+      this.camera.pace = 0.7;
+      follow(ride, 6.6);
+      let round = false;
+      await this.time.run(this.o.calm() ? 0.4 : 3.4, (k) => {
         ride.position.lerpVectors(from, to, k);
         ride.position.y = Math.sin(k * Math.PI) * 0.75 + Math.sin(k * 14) * 0.02;
         ride.rotation.z = Math.sin(k * 11) * 0.05;
         f.group.position.copy(ride.position);
         f.group.position.y += deck;
         f.group.rotation.y = ride.rotation.y;
+        if (k > 0.35 && !round) {
+          round = true;
+          this.side(Math.floor(stop / 8));
+        }
       }, ease.both);
+      this.camera.follow = null;
+      this.aim("figure");
       sounds.play("splash");
       sounds.play("wood", { gain: 0.7, delay: 0.05 });
       await this.time.run(0.35, (k) => { f.group.position.y = 0.002 + deck * (1 - k) + Math.sin(k * Math.PI) * 0.25; ride.scale.setScalar(0.001 + 1.25 * (1 - k)); }, ease.soft);
@@ -582,13 +594,14 @@ export class Table {
         const end = k0 === leg.path.length - 1;
         this.at[n.who] = stop;
         const to = end ? place(stop) : new Vector3(placeOf(stop).x, 0.002, placeOf(stop).z);
-        this.aim("figure");
+        this.side(Math.floor(stop / 8));
+        follow(ride, 7);
         let d = (Math.atan2(to.x - from.x, to.z - from.z) - turned) % (Math.PI * 2);
         if (d > Math.PI) d -= Math.PI * 2;
         if (d < -Math.PI) d += Math.PI * 2;
         const was = turned;
         const start = from;
-        await this.time.run(this.o.calm() ? 0.04 : 0.17 + (k0 === 0 || end ? 0.14 : 0), (k) => {
+        await this.time.run(this.o.calm() ? 0.04 : 0.23 + (k0 === 0 || end ? 0.16 : 0), (k) => {
           ride.position.lerpVectors(start, to, k);
           ride.position.y = 0.004 + Math.abs(Math.sin(k * Math.PI)) * 0.012;
           ride.rotation.y = was + d * Math.min(1, k * 2);
@@ -601,6 +614,8 @@ export class Table {
         if (stop === 0) await this.passed(n);
         if (k0 % 6 === 5) sounds.play("coach", { gain: 0.7 });
       }
+      this.camera.follow = null;
+      this.aim("figure");
       await this.time.run(0.4, (k) => { ride.scale.setScalar(0.001 + 1.3 * (1 - k)); f.group.position.y = 0.002 + seat * 1.3 * (1 - k) + Math.sin(k * Math.PI) * 0.3; f.group.scale.setScalar(0.42 * (0.65 + 0.35 * k)); }, ease.soft);
       ride.visible = false;
       f.put(from, f.group.rotation.y);
