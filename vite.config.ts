@@ -7,6 +7,6 @@ export default defineConfig({
   plugins: [react()],
   // Tools that take pictures want pages that stay as they are while files change.
   server: process.env.QUIET ? { hmr: false, watch: null } : undefined,
-  // The present game at index.html, the new one's first finished side at slice.html.
-  build: { target: "es2022", rollupOptions: { input: ["index.html"] } },
+  // three.js is most of the script and is needed for the first picture, so there is nothing to split off.
+  build: { target: "es2022", chunkSizeWarningLimit: 1100 },
 });

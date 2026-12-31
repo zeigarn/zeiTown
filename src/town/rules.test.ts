@@ -248,6 +248,27 @@ describe("trades", () => {
   });
 });
 
+describe("inviting the market", () => {
+  const ready = (fn: (g: Game) => void) => arrange(quiet(fresh()), (d) => { d.calendar = [...WEEK]; d.stage = "roll"; d.players[0].tea = 2; fn(d); });
+  it("costs a glass, brings the family tomorrow and pays for each town of yours that is not pawned", () => {
+    const g = ready((d) => { own(d, "p1", "goreme", "urgup", "uchisar"); d.deeds.urgup.pawned = true; });
+    const b = R.invite(g, "rock");
+    expect(b.players[0].tea).toBe(1);
+    expect(b.calendar[1]).toBe("rock");
+    expect(b.players[0].cash - g.players[0].cash).toBe(2 * R.RULES.pitch);
+    expect(laws(b)).toEqual([]);
+  });
+  it("is refused twice in a turn, without tea and for a family you have no town in", () => {
+    const g = ready((d) => own(d, "p1", "goreme", "bodrum"));
+    const once = R.invite(g, "rock");
+    expect(R.invite(once, "white")).toBe(once);
+    expect(once).not.toBe(g);
+    expect(R.invite(g, "marble")).toBe(g);
+    const dry = arrange(g, (d) => { d.players[0].tea = 0; });
+    expect(R.invite(dry, "rock")).toBe(dry);
+  });
+});
+
 describe("the calendar", () => {
   it("ends the game after the last player's turn of the last day; everybody has had the same number of turns", () => {
     let g = arrange(fresh(3), (d) => ((d.day = d.days), (d.turn = 0), (d.stage = "end"), (d.players[2].cash = 2000)));
