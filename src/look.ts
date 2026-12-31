@@ -4,15 +4,18 @@
 //   look.html?side=2&levels=3,4,0,2,4,1,3&own=1,1,0,1,1,1,1     states of the seven stops of that side
 //   look.html?town=van&az=30&el=20&dist=5 &fov &blur &dx &dy     another point of view, in degrees round the plot
 //   look.html?figure=bear&az=150          a figure on its stand, seen from behind (0: from in front)
-//   look.html?figures=bear,pig            figures side by side on the road
+//   look.html?figures=bear,pig            figures side by side on the road; &gap=0.5 closer together
+//   ... &act=1&k=0.5                      in the middle of its second gesture; &mood=win&k=0.6 seconds into a mood
+//   ... &live                             they live; a press makes them walk one stop, the keys 1 to 3 start a gesture
 //   look.html?portrait=frog               the picture for the purses
-import { Color, Group, Vector3 } from "three";
+import { Color, Vector3 } from "three";
 import "./play/fonts.css";
 import { STOPS, STOP_INDEX } from "./town/board";
 import { DIM, Stage, stopAt } from "./scene/stage";
 import { model } from "./scene/load";
-import { clay } from "./scene/clay";
-import { COLOURS, type FigureId } from "./play/figures";
+import { COLOURS, Figure, type FigureId, type Mood } from "./play/figures";
+import { Sounds } from "./play/sound";
+import { Time } from "./play/time";
 
 const q = new URLSearchParams(location.search);
 const num = (k: string, d: number) => Number(q.get(k) ?? d);
@@ -30,24 +33,21 @@ const missing: string[] = [];
 const here = await fetch("/models/index.json").then((r) => r.json());
 const nameOf = (i: number) => (STOPS[i].kind === "board" ? "notice" : STOPS[i].id);
 const has = (n: string) => { if (here[n]) return true; missing.push(n); return false; };
-const figure = async (id: string) => {
-  const g = new Group();
-  const c = new Color(COLOURS[id as FigureId] ?? "#888");
-  const st = await model("stand", clay());
-  st.material.u.uTint.value.set(c.r, c.g, c.b, 1);
-  const f = await model(id);
-  f.group.position.y = 0.064;
-  g.add(st.group, f.group);
-  return g;
-};
 const face = q.get("portrait");
 if (face) {
   const POSE: Record<string, { ry: number; el: number; dist: number; at: [number, number, number]; fov: number }> = {
-    kangal: { ry: 0.55, el: 6, dist: 2.7, at: [0.1, 0.73, 0.1], fov: 15 },
+    kangal: { ry: 0.62, el: 8, dist: 3, at: [0.07, 0.75, 0.1], fov: 17 },
     frog: { ry: 0.5, el: 11, dist: 3.05, at: [0, 0.36, 0], fov: 18 },
+    bear: { ry: 0.45, el: 8, dist: 3, at: [0.02, 0.68, 0], fov: 17 },
+    badger: { ry: 0.55, el: 12, dist: 3, at: [0.09, 0.35, 0.05], fov: 17.5 },
+    orca: { ry: 0.95, el: 9, dist: 3.2, at: [0.02, 0.56, 0], fov: 21.5 },
+    pig: { ry: 0.6, el: 11, dist: 3, at: [0.02, 0.47, 0], fov: 18.5 },
+    coil: { ry: 0.35, el: 12, dist: 3.4, at: [0, 0.54, 0], fov: 19.5 },
+    tractor: { ry: 0.75, el: 13, dist: 3.1, at: [-0.02, 0.4, 0], fov: 20.5 },
   };
   const p = POSE[face] ?? { ry: num("ry", 0.55), el: num("el", 9), dist: num("dist", 3), at: [num("dx", 0), num("dy", 0.45), 0], fov: num("fov", 18) };
   const f = await model(face);
+  f.material.u.uLit.value = 1;
   f.group.rotation.y = p.ry;
   f.group.position.set(0, 0, 4.4);
   s.scene.add(f.group);
@@ -72,16 +72,23 @@ if (face) {
   s.turntable.rotation.y = (-side * Math.PI) / 2;
   const front = (i: number) => { const k = i % 8; return new Vector3(k ? -DIM.half + DIM.C + DIM.W * (k - 0.5) : -DIM.half + DIM.C / 2, 0, DIM.half - DIM.D - (k ? DIM.P / 2 : 0.3)); };
   if (fig) {
-    const list = fig.split(",");
-    for (const [n, id] of list.entries()) {
-      const g = await figure(id);
-      const p = stopAt(3 + n);
-      g.position.set(p.x, 0.001, p.z);
-      g.scale.setScalar(0.42);
-      g.rotation.y = q.has("figure") ? (-num("az", 25) * Math.PI) / 180 : 0.5;
-      s.add(g);
+    const list = fig.split(",") as FigureId[];
+    const time = new Time(s);
+    const gap = num("gap", 1);
+    const all = await Promise.all(list.map((id) => new Figure(id, s, time, new Sounds(), () => q.has("calm")).build()));
+    const inner = all as unknown as { begin: (n: number) => void; p: { k: number } }[];
+    const place = (n: number) => { const p = stopAt(3 + n * gap); return new Vector3(p.x, 0.002, p.z); };
+    all.forEach((f, n) => f.put(place(n), q.has("figure") ? (-num("az", 25) * Math.PI) / 180 : 0.5));
+    if (q.has("act")) inner.forEach((f) => f.begin(num("act", 0)));
+    if (q.has("mood")) for (const f of all) void f.feel(q.get("mood") as Mood);
+    if (q.has("act") || q.has("mood")) for (let t = 0; t < (q.has("mood") ? num("k", 0.5) : 9); t += 1 / 60) { if (q.has("act") && inner[0].p.k >= num("k", 0.5)) break; for (const f of s.ticks) f(1 / 60, t); await null; }
+    Object.assign(window, { figures: all, begin: (n: number) => inner.forEach((f) => f.begin(n)) });
+    if (q.has("live")) {
+      let n = 0;
+      addEventListener("pointerdown", () => { n += 1; all.forEach((f, i) => void f.step(place(i + n), n, true)); });
+      addEventListener("keydown", (e) => { if ("123".includes(e.key)) inner.forEach((f) => f.begin(Number(e.key) - 1)); });
     }
-    const p = stopAt(3 + (list.length - 1) / 2);
+    const p = stopAt(3 + ((list.length - 1) * gap) / 2);
     look(new Vector3(p.x, num("dy", 0.24), p.z), num("dist", list.length > 1 ? 5.4 : 2.6), 0, num("el", 14), num("fov", 24));
   } else if (town) {
     const p = front(STOP_INDEX.get(town)!);
@@ -97,3 +104,8 @@ s.frame(0.016);
 s.frame(0.016);
 if (missing.length) console.log("not modelled yet:", missing.join(" "));
 Object.assign(window, { ready: true, stage: s });
+if (q.has("live")) {
+  let before = performance.now();
+  const go = (now: number) => { s.frame(Math.min(0.05, (now - before) / 1000)); before = now; requestAnimationFrame(go); };
+  requestAnimationFrame(go);
+}
