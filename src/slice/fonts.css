@@ -1,0 +1,4 @@
+/* The owner's own typefaces; not under the licence of the code, see Zeigarn-FONT-LICENSE.txt. */
+@font-face { font-family: "Zeigarn"; font-weight: 700; font-display: swap; src: url("../assets/fonts/Zeigarn-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Zeigarn Text"; font-weight: 400; font-display: swap; src: url("../assets/fonts/ZeigarnText-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Zeigarn Text"; font-weight: 600; font-display: swap; src: url("../assets/fonts/ZeigarnText-Semibold.woff2") format("woff2"); }

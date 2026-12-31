@@ -35,4 +35,4 @@ Keys: R roll / end turn, B buy, P pass.
 
 ## License
 
-PolyForm Noncommercial License 1.0.0 — see `LICENSE`.
+The code is under the PolyForm Noncommercial License 1.0.0 — see `LICENSE`. The Zeigarn typefaces, the name and the icon are not: see `src/assets/fonts/Zeigarn-FONT-LICENSE.txt`.
