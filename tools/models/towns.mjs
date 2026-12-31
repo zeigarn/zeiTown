@@ -165,7 +165,7 @@ export function assos() {
   const H = ground(base, h, (x, z, y, up) => up < 0.8 ? [shade(blend(hex(0xa79a88), hex(0x7d7468), 0.5 + fbm(x * 12, y * 12, z * 12)), 1), M.stone] : path(x, z) < 0 && z > 0 ? [shade(hex(0xc9b893), 0.95 + 0.1 * noise(x * 50, 1, z * 50)), M.ground] : [blend(hex(0x8c8448), hex(0x5e6935), 0.5 + fbm(x * 8, 1, z * 8)), M.ground], S.slice(0, 3)); H(0, 0);
   plant(base, H, [["olive", -0.55, 0.1, 1], ["olive", -0.12, 0.2, 0.8], ["olive", 0.14, 0.76, 0.8], ["bush", -0.57, 0.76, 0.8], ["olive", 0.56, -0.3, 0.8], ["bush", 0.1, 0.18, 0.7], ["cypress", -0.58, -0.2, 0.8]]);
   const drum = (P, x, y, z, n, r = 0.032) => { for (let i = 0; i < n; i++) P.lathe([x + rnd(-0.0015, 0.0015), y + i * 0.062, z], [[r * (1 - i * 0.03), 0], [r * (1 - i * 0.03 - 0.025), 0.06], [r * 0.7, 0.0615]], shade(MARBLE, rnd(0.88, 1.04)), M.stone, { seg: 16, wob: 0.035 }); return y + n * 0.062; };
-  const ty = 0.3; for (const [x, z, r] of [[0.3, -0.08, 0.3], [0.46, -0.16, 1], [-0.4, -0.06, 2]]) base.in({ at: [x, H(x, z) + 0.028, z], rz: Math.PI / 2, ry: r }, () => drum(base, 0, -0.03, 0, 1));
+  const ty = 0.3; for (const [x, z, r] of [[0.05, 0.07, 0.3], [-0.29, 0.14, 1], [-0.4, 0.09, 2]]) base.in({ at: [x, H(x, z) + 0.028, z], rz: Math.PI / 2, ry: r }, () => drum(base, 0, -0.03, 0, 1));
   const hs = [stoneHouse(), stoneHouse({ w: 0.31 }), stoneHouse({ w: 0.3 })].map((q, i) => new Part().add(q, { at: [S[i][0], S[i][5] - 0.013, S[i][1]], ry: S[i][4] }));
   const L = new Part(); L.in({ at: [-0.02, ty - 0.012, -0.42] }, () => {
     for (let k = 0; k < 3; k++) { const w = 0.84 - k * 0.05, d = 0.56 - k * 0.05; L.box([0, k * 0.022, 0], [w, 0.023, d], shade(MARBLE, 0.92 + k * 0.03), M.stone, { r: 0.004, cut: 0.08 }); }

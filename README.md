@@ -2,7 +2,7 @@
 
 A board game for two to eight at one table: 21 real towns of Turkey, made as a miniature. You buy towns, raise them house by house and live off the visitors. The calendar ends the game, not exhaustion. People share one screen; computer players take the other seats. Turkish and English.
 
-![The table](docs/stage-2/03-deed-1440x900.png)
+![The table](docs/stage-2/03-deed-1440x900.jpg)
 
 ## Run
 

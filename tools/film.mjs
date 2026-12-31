@@ -83,7 +83,7 @@ async function open(kept, seats, file) {
   return { p, run, until, stage, press, hold, throws, shot, end, free };
 }
 const innerWide = () => +w > +h;
-const T = tr ? { begin: "Yeni oyun", add: "Oyuncu ekle", sit: "Masaya otur", roll: "Zar at", walk: "adım yürü", stay: "Karada kal", pass: "Zarları ver", resume: "Devam et", ferry: "Taşucu", land: "simge yapı", invite: "Pazarı davet et", rock: "kaya", bus: "Selçuk", trade: "Takas", close: "Kapat" } : { begin: "New game", add: "Add a player", sit: "Sit down", roll: "Throw", walk: "Walk", stay: "Stay ashore", pass: "Pass the dice", resume: "Carry on", ferry: "Taşucu", land: "Landmark for Göreme", invite: "Invite the market", rock: "rock", bus: "Selçuk", trade: "Trade", close: "Close" };
+const T = tr ? { begin: "Yeni oyun", add: "Oyuncu ekle", sit: "Masaya otur", roll: "Zar at", walk: "adım yürü", stay: "Karada kal", pass: "Zarları ver", resume: "Devam et", ferry: "Taşucu", land: "simge yapı", invite: "Pazarı davet et", rock: "kaya", bus: "Selçuk", trade: "Takas", close: "Kapat", yes: "Anlaştık", no: "Yok, sağ ol" } : { begin: "New game", add: "Add a player", sit: "Sit down", roll: "Throw", walk: "Walk", stay: "Stay ashore", pass: "Pass the dice", resume: "Carry on", ferry: "Taşucu", land: "Landmark for Göreme", invite: "Invite the market", rock: "rock", bus: "Selçuk", trade: "Trade", close: "Close", yes: "Agreed", no: "No, thank you" };
 const F = ["kangal", "frog", "bear", "badger", "orca", "pig", "coil", "tractor"];
 const seats = (n) => F.slice(0, n).map((figure, i) => ({ figure, name: "", mind: i > 0 }));
 
@@ -115,7 +115,18 @@ const SCENES = {
     }
     await s.stage("end");
     await s.run(1.2);
-    if (mode === "film") { await s.press(T.pass); await s.stage("roll"); await s.run(1.5); }
+    if (mode === "film") {
+      await s.press(T.pass);
+      // Somebody may ask for a trade on the way round.
+      for (let i = 0; i < 6; i += 1) {
+        await s.until(`window.table.view.ask || (${s.free} && window.table.view.game.stage==='roll' && window.table.view.game.turn===0)`, 90);
+        if (!(await s.p.evaluate("!!window.table.view.ask"))) break;
+        await s.run(2.6);
+        await s.press(i ? T.no : T.yes);
+        await s.run(0.5);
+      }
+      await s.run(1.5);
+    }
     await s.end();
   },
   /** One round in the second week. */
