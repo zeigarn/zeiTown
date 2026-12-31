@@ -9,6 +9,6 @@ Teknoloji: React 19, TypeScript, Zustand, Vite. Kurallar saf fonksiyonlar halind
 
 Çalıştırma: `npm install`, `npm run dev`, testler için `npm test`.
 
-Lisans: Apache License 2.0.
+Lisans: PolyForm Noncommercial License 1.0.0.
 
 Ayrıntılar: README.md ve docs/REVISION.md.

@@ -64,7 +64,7 @@ export function StartScreen() {
         </section>
       </main>
       <footer className="start-foot">
-        <span>Apache-2.0</span>
+        <span>PolyForm Noncommercial</span>
       </footer>
     </div>
   );

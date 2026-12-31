@@ -66,7 +66,13 @@ export const useStore = create<State>()(
     },
     {
       name: "zeitown:v2",
-      version: 2,
+      version: 3,
+      // Version 2 had no bank ledger.
+      migrate: (old) => {
+        const s = old as { game?: Game | null };
+        if (s?.game && s.game.bank === undefined) s.game.bank = -s.game.players.reduce((n, p) => n + p.cash, 0);
+        return s as State;
+      },
       partialize: (s) => ({ game: s.game, lang: s.lang, sound: s.sound }),
     },
   ),

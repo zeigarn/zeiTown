@@ -21,6 +21,8 @@ export const CITY_HALL_FEE = 200;
 export const MAX_LEVEL = 5; // four houses, then the landmark
 export const MAX_CITY_HALL_TRIES = 3;
 export const REDEEM_RATE = 1.1;
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 8;
 const LOG_LIMIT = 60;
 
 export type Stage = "roll" | "buy" | "end" | "over";
@@ -66,6 +68,8 @@ export interface Game {
   path: number[];
   log: LogEntry[];
   winner: string | null;
+  /** The bank's side of the ledger: whatever the players hold, it has paid. Players' cash + bank is always 0. */
+  bank: number;
   /** Bumped on every roll, so the board can replay the movement once. */
   moveId: number;
   /** Who made the last roll (the turn may have passed on since, after a bankruptcy). */
@@ -101,6 +105,7 @@ const shuffle = <T>(items: T[], rng: Rng) => {
 export const rollDice = (rng: Rng): [number, number] => [1 + Math.floor(rng() * 6), 1 + Math.floor(rng() * 6)];
 
 export function newGame(setup: PlayerSetup[], rng: Rng = Math.random): Game {
+  if (setup.length < MIN_PLAYERS || setup.length > MAX_PLAYERS) throw new RangeError(`${MIN_PLAYERS} to ${MAX_PLAYERS} players, not ${setup.length}`);
   const deeds: Record<string, Deed> = {};
   for (const t of TILES) if (isDeed(t)) deeds[t.id] = { owner: null, level: 0, mortgaged: false };
   return {
@@ -130,6 +135,7 @@ export function newGame(setup: PlayerSetup[], rng: Rng = Math.random): Game {
     path: [],
     log: [{ k: "start", p: { name: setup[0]?.name ?? "" } }],
     winner: null,
+    bank: -START_CASH * setup.length,
     moveId: 0,
     mover: null,
   };
@@ -230,6 +236,12 @@ const log = (d: Game, k: string, p?: LogEntry["p"]) => {
   if (d.log.length > LOG_LIMIT) d.log.splice(0, d.log.length - LOG_LIMIT);
 };
 
+/** The one way money moves between a player and the bank; negative amounts go to the bank. */
+const fromBank = (d: Game, p: Player, amount: number) => {
+  p.cash += amount;
+  d.bank -= amount;
+};
+
 const checkWinner = (d: Game) => {
   const left = inPlay(d);
   if (left.length === 1 && d.players.length > 1) {
@@ -239,29 +251,33 @@ const checkWinner = (d: Game) => {
   }
 };
 
-/** Sell buildings, then mortgage deeds, until the player holds `amount`. Logs what was raised. */
+/**
+ * Raise cash until the player holds `amount`: first mortgage deeds whose group is not built on (that costs
+ * 10 % to undo), and only then sell buildings (that loses half of them). Logs what was raised.
+ */
 function raise(d: Game, p: Player, amount: number) {
   let raised = 0;
+  const got = (value: number) => {
+    fromBank(d, p, value);
+    raised += value;
+  };
   while (p.cash < amount) {
+    const free = deedsOf(d, p.id)
+      .filter((t) => !d.deeds[t.id].mortgaged && !groupHasBuildings(d, t))
+      .sort((a, b) => Number(ownsGroup(d, p.id, a)) - Number(ownsGroup(d, p.id, b)) || mortgageValue(a) - mortgageValue(b));
+    if (free.length > 0) {
+      d.deeds[free[0].id].mortgaged = true;
+      got(mortgageValue(free[0]));
+      continue;
+    }
     const built = deedsOf(d, p.id)
       .filter((t) => d.deeds[t.id].level > 0)
       .sort((a, b) => d.deeds[b.id].level - d.deeds[a.id].level || (a.houseCost ?? 0) - (b.houseCost ?? 0));
-    if (built.length > 0) {
-      const t = built[0];
-      const value = sellValue(t, d.deeds[t.id].level);
-      d.deeds[t.id].level -= 1;
-      p.cash += value;
-      raised += value;
-      continue;
-    }
-    const free = deedsOf(d, p.id)
-      .filter((t) => !d.deeds[t.id].mortgaged)
-      .sort((a, b) => mortgageValue(a) - mortgageValue(b));
-    if (free.length === 0) break;
-    const t = free[0];
-    d.deeds[t.id].mortgaged = true;
-    p.cash += mortgageValue(t);
-    raised += mortgageValue(t);
+    if (built.length === 0) break;
+    const deed = d.deeds[built[0].id];
+    const value = sellValue(built[0], deed.level);
+    deed.level -= 1;
+    got(value);
   }
   if (raised > 0) log(d, "raised", { name: p.name, amount: raised });
 }
@@ -271,13 +287,19 @@ function charge(d: Game, p: Player, amount: number, creditor: Player | null): bo
   if (amount <= 0) return true;
   if (p.cash < amount) raise(d, p, amount);
   if (p.cash >= amount) {
-    p.cash -= amount;
-    if (creditor) creditor.cash += amount;
+    if (creditor) {
+      p.cash -= amount;
+      creditor.cash += amount;
+    } else fromBank(d, p, -amount);
     return true;
   }
   // Bankrupt: what is left goes to the creditor, or back to the bank.
-  if (creditor) creditor.cash += p.cash;
-  p.cash = 0;
+  const left = p.cash;
+  if (creditor) {
+    p.cash = 0;
+    creditor.cash += left;
+  } else fromBank(d, p, -left);
+  log(d, "paidShort", { name: p.name, amount: left, owed: amount });
   for (const t of deedsOf(d, p.id)) {
     const deed = d.deeds[t.id];
     if (creditor) deed.owner = creditor.id;
@@ -309,7 +331,7 @@ function step(d: Game, p: Player, steps: number) {
     p.pos = (p.pos + dir + n) % n;
     d.path.push(p.pos);
     if (dir > 0 && p.pos === START) {
-      p.cash += START_BONUS;
+      fromBank(d, p, START_BONUS);
       log(d, "passStart", { name: p.name, amount: START_BONUS });
     }
   }
@@ -319,14 +341,20 @@ const stepsForwardTo = (from: number, to: number) => (to - from + TILES.length) 
 
 function drawCard(d: Game, p: Player, deck: Deck, diceTotal: number, rng: Rng, depth: number) {
   const pile = d.decks[deck];
-  const id = pile.order[pile.next % pile.order.length];
-  pile.next = (pile.next + 1) % pile.order.length;
+  const draw = () => {
+    const id = pile.order[pile.next % pile.order.length];
+    pile.next = (pile.next + 1) % pile.order.length;
+    return id;
+  };
+  let id = draw();
+  // There is one release permit in the box: while somebody holds it, the card is not in the deck.
+  if (cardById(deck, id).effect.action === "permit" && d.players.some((q) => q.permits > 0)) id = draw();
   d.card = { deck, id };
   log(d, "card", { name: p.name, deck, card: id });
   const { effect } = cardById(deck, id);
   switch (effect.action) {
     case "collect":
-      p.cash += effect.amount;
+      fromBank(d, p, effect.amount);
       return;
     case "pay":
       charge(d, p, effect.amount, null);
@@ -356,8 +384,7 @@ function drawCard(d: Game, p: Player, deck: Deck, diceTotal: number, rng: Rng, d
         total += level === MAX_LEVEL ? effect.landmarkCost : level * effect.houseCost;
       }
       if (total > 0) {
-        log(d, "repairs", { name: p.name, amount: total });
-        charge(d, p, total, null);
+        if (charge(d, p, total, null)) log(d, "repairs", { name: p.name, amount: total });
       }
       return;
     }
@@ -370,7 +397,7 @@ function drawCard(d: Game, p: Player, deck: Deck, diceTotal: number, rng: Rng, d
     case "luck-check": {
       const [a, b] = rollDice(rng);
       if (a === b) {
-        p.cash += effect.success;
+        fromBank(d, p, effect.success);
         log(d, "luckWin", { name: p.name, a, b, amount: effect.success });
       } else {
         log(d, "luckLose", { name: p.name, a, b, amount: effect.failure });
@@ -398,14 +425,12 @@ function land(d: Game, p: Player, diceTotal: number, rng: Rng, depth = 0) {
       return;
     }
     const rent = rentFor(d, tile.id, diceTotal);
-    log(d, "rent", { name: p.name, owner: owner.name, amount: rent, tile: tile.id });
-    charge(d, p, rent, owner);
+    if (charge(d, p, rent, owner)) log(d, "rent", { name: p.name, owner: owner.name, amount: rent, tile: tile.id });
     return;
   }
   switch (tile.type) {
     case "tax":
-      log(d, "tax", { name: p.name, amount: tile.price ?? 0, tile: tile.id });
-      charge(d, p, tile.price ?? 0, null);
+      if (charge(d, p, tile.price ?? 0, null)) log(d, "tax", { name: p.name, amount: tile.price ?? 0, tile: tile.id });
       return;
     case "chance":
     case "chest":
@@ -452,7 +477,7 @@ function passTurn(d: Game) {
 
 /** Roll for the active player with the given dice. */
 export function roll(g: Game, dice: [number, number], rng: Rng = Math.random): Game {
-  if (g.stage !== "roll") return g;
+  if (g.stage !== "roll" || !dice.every((n) => Number.isInteger(n) && n >= 1 && n <= 6)) return g;
   const d = draft(g);
   const p = active(d);
   const [a, b] = dice;
@@ -477,11 +502,11 @@ export function roll(g: Game, dice: [number, number], rng: Rng = Math.random): G
         d.stage = "end";
         return d;
       }
-      log(d, "paidToLeave", { name: p.name, amount: CITY_HALL_FEE });
       if (!charge(d, p, CITY_HALL_FEE, null)) {
         settle(d);
         return d;
       }
+      log(d, "paidToLeave", { name: p.name, amount: CITY_HALL_FEE });
       p.jailed = false;
       p.jailTries = 0;
     }
@@ -513,7 +538,7 @@ export function buy(g: Game): Game {
   const tile = TILES[p.pos];
   const price = tile.price ?? 0;
   if (p.cash < price) return g;
-  p.cash -= price;
+  fromBank(d, p, -price);
   d.deeds[tile.id].owner = p.id;
   log(d, "bought", { name: p.name, tile: tile.id, amount: price });
   d.stage = "roll"; // settle() decides between roll and end
@@ -543,7 +568,7 @@ export function payToLeave(g: Game): Game {
   if (g.stage !== "roll" || !p.jailed || p.cash < CITY_HALL_FEE) return g;
   const d = draft(g);
   const q = active(d);
-  q.cash -= CITY_HALL_FEE;
+  fromBank(d, q, -CITY_HALL_FEE);
   q.jailed = false;
   q.jailTries = 0;
   log(d, "paidToLeave", { name: q.name, amount: CITY_HALL_FEE });
@@ -571,7 +596,7 @@ export function act(g: Game, action: DeedAction, tileId: string): Game {
   switch (action) {
     case "build": {
       const cost = buildCost(tile, deed.level + 1);
-      p.cash -= cost;
+      fromBank(d, p, -cost);
       deed.level += 1;
       log(d, deed.level === MAX_LEVEL ? "builtLandmark" : "built", { name: p.name, tile: tileId, amount: cost, n: deed.level });
       break;
@@ -579,17 +604,17 @@ export function act(g: Game, action: DeedAction, tileId: string): Game {
     case "sell": {
       const value = sellValue(tile, deed.level);
       deed.level -= 1;
-      p.cash += value;
+      fromBank(d, p, value);
       log(d, "sold", { name: p.name, tile: tileId, amount: value });
       break;
     }
     case "mortgage":
       deed.mortgaged = true;
-      p.cash += mortgageValue(tile);
+      fromBank(d, p, mortgageValue(tile));
       log(d, "mortgaged", { name: p.name, tile: tileId, amount: mortgageValue(tile) });
       break;
     case "redeem":
-      p.cash -= redeemCost(tile);
+      fromBank(d, p, -redeemCost(tile));
       deed.mortgaged = false;
       log(d, "redeemed", { name: p.name, tile: tileId, amount: redeemCost(tile) });
       break;
@@ -634,13 +659,17 @@ export function trade(g: Game, t: Trade): Game {
   return d;
 }
 
-/** End the game now: the highest net worth wins. */
+/** End the game now: the highest net worth wins; an exact tie has no winner. */
 export function finish(g: Game): Game {
   if (g.stage === "over") return g;
   const d = draft(g);
-  const ranked = inPlay(d).sort((a, b) => netWorth(d, b.id) - netWorth(d, a.id));
-  d.winner = ranked[0]?.id ?? null;
+  const ranked = inPlay(d)
+    .map((p) => ({ p, worth: netWorth(d, p.id) }))
+    .sort((a, b) => b.worth - a.worth);
+  const tie = ranked.length > 1 && ranked[0].worth === ranked[1].worth;
+  d.winner = tie ? null : ranked[0]?.p.id ?? null;
   d.stage = "over";
-  if (ranked[0]) log(d, "wonOnWorth", { name: ranked[0].name, amount: netWorth(d, ranked[0].id) });
+  if (tie) log(d, "tied", { name: ranked.filter((r) => r.worth === ranked[0].worth).map((r) => r.p.name).join(", "), amount: ranked[0].worth });
+  else if (ranked[0]) log(d, "wonOnWorth", { name: ranked[0].p.name, amount: ranked[0].worth });
   return d;
 }

@@ -35,4 +35,4 @@ Keys: R roll / end turn, B buy, P pass.
 
 ## License
 
-Apache License 2.0 — see `LICENSE`.
+PolyForm Noncommercial License 1.0.0 — see `LICENSE`.

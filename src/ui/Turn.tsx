@@ -43,8 +43,8 @@ export function Turn({ game, faces, onRoll, onTrade }: { game: Game; faces: [num
     return (
       <section className="turn is-over" aria-live="polite">
         {w && <Token id={w.token} color={w.color} size={72} />}
-        <h2 className="turn-name">{tr.t("game.winner", { name: w?.name ?? "" })}</h2>
-        <p className="turn-note">{byWorth ? tr.t("game.winnerWorth", { amount: tr.money(netWorth(game, w?.id ?? "")) }) : tr.t("game.lastStanding")}</p>
+        <h2 className="turn-name">{w ? tr.t("game.winner", { name: w.name }) : tr.t("game.tie")}</h2>
+        <p className="turn-note">{!w ? tr.line(game.log.at(-1)!) : byWorth ? tr.t("game.winnerWorth", { amount: tr.money(netWorth(game, w?.id ?? "")) }) : tr.t("game.lastStanding")}</p>
         <div className="actions">
           <button ref={primary} type="button" className="btn primary" onClick={() => s.go("setup")}>
             {tr.t("game.newGame")}
