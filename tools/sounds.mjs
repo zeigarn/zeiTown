@@ -14,7 +14,7 @@ const rustle1 = F(426816, "paper_rustle_1.wav", "StarTowerStudio");
 const five = [0, 1, 2, 3, 4];
 /** group: [takes, filter] */
 const SET = {
-  felt: [five.map((i) => K(`impactSoft_medium_00${i}`)), "lowpass=f=1500"],
+  felt: [five.map((i) => K(`footstep_carpet_00${i}`)), "highpass=f=130,equalizer=f=420:t=q:w=1:g=5,lowpass=f=3200"],
   rim: [five.map((i) => K(`impactWood_light_00${i}`)), "lowpass=f=7000"],
   clack: [five.map((i) => K(`impactPlate_light_00${i}`)), "highpass=f=500"],
   wood: [five.map((i) => K(`impactWood_medium_00${i}`)), "lowpass=f=6000"],
@@ -25,7 +25,7 @@ const SET = {
   purse: [[F(336575, "coins - in cloth 01.wav", "Anthousai")(0.06, 0.6), F(393911, "Money Collect 2", "Pogmog")(0.02, 0.3)], "lowpass=f=9000"],
   paper: [[rustle2(0.58, 0.8), rustle2(2.22, 0.6), rustle2(2.84, 0.8), rustle1(2.08, 0.9)], "highpass=f=200"],
   slip: [[F(82383, "paper scrape 1.wav", "gynation")(0, 0.5), F(341805, "Letter Opening1.wav", "achase4u")(2.38, 0.42), F(341805, "Letter Opening1.wav", "achase4u")(4.85, 0.36)], "highpass=f=250"],
-  stamp: [[0, 1, 2].map((i) => K(`impactWood_heavy_00${i}`)), "lowpass=f=2600"],
+  stamp: [[0, 1, 2].map((i) => K(`impactWood_heavy_00${i}`)), "highpass=f=85,equalizer=f=380:t=q:w=0.8:g=11,lowpass=f=3400"],
   book: [[1, 2, 3].map((i) => R(`bookPlace${i}`)), "lowpass=f=5000"],
   cloth: [[1, 2, 3, 4].map((i) => R(`cloth${i}`)), "highpass=f=150"],
   tea: [[F(406716, "Tea Cups Clinking_quiet and soft.wav", "tlcolbe")(0.67, 0.9), F(406722, "Tea Cups Clinking_softer.wav", "tlcolbe")(1.19, 1.1)], "highpass=f=300"],

@@ -19,8 +19,8 @@ interface Logged extends Cue {
 }
 const base = import.meta.env.BASE_URL + "sounds/";
 
-/** Loudness of each kind beside the others. */
-const LEVEL: Record<Take, number> = { felt: 0.9, rim: 0.55, clack: 0.34, wood: 0.5, tile: 0.34, plank: 0.6, block: 0.5, coin: 0.42, purse: 0.4, paper: 0.3, slip: 0.32, stamp: 0.95, book: 0.45, cloth: 0.35, tea: 0.4, tap: 0.3 };
+/** Loudness of each kind beside the others, set by measuring the takes above 300 Hz: that is what small speakers and ears hear. */
+const LEVEL: Record<Take, number> = { felt: 0.5, rim: 0.62, clack: 0.27, wood: 0.95, tile: 0.34, plank: 1, block: 1, coin: 0.56, purse: 0.16, paper: 0.37, slip: 0.42, stamp: 0.8, book: 0.3, cloth: 0.22, tea: 0.5, tap: 0.32 };
 
 export class Sounds {
   volume = 0.8;
@@ -75,6 +75,7 @@ export class Sounds {
   /** Dry sound, a little of the room, and a limiter that is hardly ever needed. */
   private chain(ctx: BaseAudioContext, to: AudioNode): AudioNode {
     const bus = ctx.createGain();
+    bus.gain.value = 1.7;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -9;
     comp.ratio.value = 5;
@@ -98,7 +99,13 @@ export class Sounds {
     wet.gain.value = 0.2;
     bus.connect(comp);
     bus.connect(room).connect(wet).connect(comp);
-    comp.connect(to);
+    // The very first instant of a knock is quicker than the limiter: round it off instead of cutting it.
+    const half = ctx.createGain();
+    half.gain.value = 0.4;
+    const round = ctx.createWaveShaper();
+    round.curve = Float32Array.from({ length: 2049 }, (_, i) => Math.tanh(((i - 1024) / 1024) * 2.5));
+    round.oversample = "4x";
+    comp.connect(half).connect(round).connect(to);
     return bus;
   }
   private noise(ctx: BaseAudioContext, s: number) {
@@ -118,7 +125,7 @@ export class Sounds {
     low.frequency.value = 240;
     const ag = ctx.createGain();
     ag.gain.setValueAtTime(0, at);
-    ag.gain.linearRampToValueAtTime(0.03, at + 2);
+    ag.gain.linearRampToValueAtTime(0.016, at + 2);
     air.connect(low).connect(ag).connect(to);
     const wash = this.noise(ctx, 5.9);
     wash.loop = true;
@@ -127,11 +134,11 @@ export class Sounds {
     band.frequency.value = 620;
     band.Q.value = 0.5;
     const wg = ctx.createGain();
-    wg.gain.value = 0.0035;
+    wg.gain.value = 0.003;
     const swell = ctx.createOscillator();
     swell.frequency.value = 0.13;
     const depth = ctx.createGain();
-    depth.gain.value = 0.0028;
+    depth.gain.value = 0.0022;
     swell.connect(depth).connect(wg.gain);
     wash.connect(band).connect(wg).connect(to);
     for (const n of [air, wash, swell]) {
@@ -226,7 +233,7 @@ export class Sounds {
     this.takes.clear();
     await this.decode(ctx);
     const out = ctx.createGain();
-    out.gain.value = 0.9;
+    out.gain.value = 0.72;
     out.connect(ctx.destination);
     const bus = this.chain(ctx, out);
     this.hum(ctx, bus, 0, seconds);

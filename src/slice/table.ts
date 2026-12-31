@@ -219,7 +219,7 @@ export class Table {
     if (shot === "wide") {
       this.side(0);
       pose = ph ? { at: new Vector3(-1.75, 0.25, 5.2), dist: 13.5, az: -9, el: 29, up: 0.1, blur: 2.2 } : { at: new Vector3(-0.35, 0.3, 5.6), dist: 11.6, az: -13, el: 23, right: 0.15, blur: 2 };
-    } else if (shot === "tray") pose = { at: new Vector3(0, 0, ph ? 0.25 : 0.1), dist: ph ? 12.6 : 7.4, az: 0, el: 55, up: ph ? 0.07 : 0.05, blur: 1.6 };
+    } else if (shot === "tray") pose = { at: new Vector3(0, 0, ph ? -0.3 : -0.55), dist: ph ? 12.6 : 7.6, az: 0, el: 55, up: ph ? 0.07 : 0.05, blur: 1.6 };
     else {
       const i = shot === "town" ? stop : p.pos;
       const place = placeOf(i);
@@ -365,7 +365,7 @@ export class Table {
     this.say("rolled", { name: R.active(after).name, a: after.dice![0], b: after.dice![1] });
     await this.time.wait(1);
     this.aim("figure");
-    await this.time.wait(0.85);
+    await this.time.wait(1.25);
   }
   private async walk(who: number, leg: R.Game["legs"][number]) {
     const f = this.figures[who];
@@ -491,6 +491,7 @@ export class Table {
     this.aim("town", i);
     await this.time.wait(0.45);
     sounds.play("glaze");
+    this.camera.goal = { ...this.camera.goal, deep: 0.4, blur: 1.7 };
     await this.time.run(this.o.calm() ? 0.4 : 2.9, (k) => { u.uGlaze.value = Math.min(0.9985, k); }, ease.soft);
     u.uGlaze.value = 1;
     const f = this.flag(id, owner, 0);
@@ -515,6 +516,7 @@ export class Table {
     if (!t.parts.house1) return void sounds.play("plank", { gain: 0.4 });
     this.camera.pace = 0.7;
     this.aim("town", i);
+    this.camera.goal = { ...this.camera.goal, deep: great ? 0.95 : 0.35, blur: 1.6 };
     const parts = Object.values(t.parts).filter((p) => p.userData.group === level && p.name !== "balloon");
     const own = (m: Mesh) => m.userData.scale as number;
     const stands = u.uStands.value as Vector4;

@@ -31,7 +31,7 @@ await p.waitForFunction("window.ready", { timeout: 90000 });
 let ff = null;
 let t = 0;
 const tmp = `${out}.silent.mp4`;
-if (mode === "film") ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", tmp], { stdio: ["pipe", "inherit", "inherit"] });
+if (mode === "film") ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", tmp], { stdio: ["pipe", "inherit", "inherit"] });
 else mkdirSync(out, { recursive: true });
 const run = async (s) => {
   for (let i = 0; i < Math.round(s * FPS); i += 1) {

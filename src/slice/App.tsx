@@ -163,6 +163,11 @@ function Play({ table, w, sounds, again, resumed }: { table: Table; w: Words; so
     );
   const last = v.lines[v.lines.length - 1];
   const total = g.dice ? g.dice[0] + g.dice[1] : 0;
+  const leads = (steps: number) => {
+    const s = STOPS[(p.pos + steps + STOPS.length) % STOPS.length];
+    const d = isDeed(s) ? g.deeds[s.id] : null;
+    return `${w.place(s.id)}${!d || !isDeed(s) ? "" : !d.owner ? `, ${w.sale(s.price)}` : d.owner === p.id ? `, ${w.deed.yours}` : `, ${w.pay(R.rentOf(g, s.id))}`}`;
+  };
   const builds = mine && g.stage === "end" ? R.deedsOf(g, p.id).filter((s): s is Town => s.kind === "town" && !R.blocked(g, "build", s.id) && STOPS.indexOf(s) < 8) : [];
   return (
     <main className="play">
@@ -196,9 +201,9 @@ function Play({ table, w, sounds, again, resumed }: { table: Table; w: Words; so
           {mine && g.stage === "roll" && <Plate big focus onClick={() => { tap(); move({ do: "roll" }); }}>{w.roll}</Plate>}
           {mine && g.stage === "walk" && (
             <>
-              {p.tea > 0 && total > 1 && <Plate quiet note={w.teaFor} onClick={() => { tap(); move({ do: "go", nudge: -1 }); }}>{w.less(total - 1)}</Plate>}
-              <Plate big focus onClick={() => { tap(); move({ do: "go", nudge: 0 }); }}>{w.walk(total)}</Plate>
-              {p.tea > 0 && <Plate quiet note={w.teaFor} onClick={() => { tap(); move({ do: "go", nudge: 1 }); }}>{w.more(total + 1)}</Plate>}
+              {p.tea > 0 && total > 1 && <Plate quiet note={`${leads(total - 1)}. ${w.teaFor}`} onClick={() => { tap(); move({ do: "go", nudge: -1 }); }}>{w.less(total - 1)}</Plate>}
+              <Plate big focus note={leads(total)} onClick={() => { tap(); move({ do: "go", nudge: 0 }); }}>{w.walk(total)}</Plate>
+              {p.tea > 0 && <Plate quiet note={`${leads(total + 1)}. ${w.teaFor}`} onClick={() => { tap(); move({ do: "go", nudge: 1 }); }}>{w.more(total + 1)}</Plate>}
             </>
           )}
           {mine && g.stage === "ferry" && (
@@ -288,7 +293,7 @@ function DeedCard({ g, s, w, sounds, stamped, buy, leave }: { g: R.Game; s: Town
         <div className="mark" aria-hidden="true"><Stamp text={w.deed.sold} /></div>
       </div>
       <div className="choice">
-        <Hold off={short || stamped} label={w.deed.buy(w.money(s.price))} hint={short ? w.deed.short : w.deed.hold} again={w.deed.again} onDone={() => { sounds.play("stamp", { gain: 1.1 }); sounds.play("book", { gain: 0.6, rate: 0.8 }); sounds.play("paper", { gain: 0.5, delay: 0.14, rate: 1.2 }); buy(); }} />
+        <Hold off={short || stamped} label={w.deed.buy(w.money(s.price))} hint={short ? w.deed.short : w.deed.hold} again={w.deed.again} onDone={() => { sounds.play("stamp", { gain: 1.1 }); sounds.play("book", { gain: 1, rate: 0.8 }); sounds.play("block", { gain: 0.55, rate: 0.72, delay: 0.006 }); sounds.play("paper", { gain: 0.5, delay: 0.14, rate: 1.2 }); buy(); }} />
         <button className="leave" onClick={leave} disabled={stamped}>{w.deed.leave}</button>
       </div>
     </section>

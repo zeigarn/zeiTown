@@ -8,11 +8,11 @@ Each take was cut, filtered and brought to one level by `tools/sounds.mjs`.
 
 | File | Source | By | Licence | Link |
 |---|---|---|---|---|
-| `public/sounds/felt-0.mp3` | Impact Sounds: impactSoft_medium_000 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
-| `public/sounds/felt-1.mp3` | Impact Sounds: impactSoft_medium_001 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
-| `public/sounds/felt-2.mp3` | Impact Sounds: impactSoft_medium_002 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
-| `public/sounds/felt-3.mp3` | Impact Sounds: impactSoft_medium_003 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
-| `public/sounds/felt-4.mp3` | Impact Sounds: impactSoft_medium_004 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
+| `public/sounds/felt-0.mp3` | Impact Sounds: footstep_carpet_000 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
+| `public/sounds/felt-1.mp3` | Impact Sounds: footstep_carpet_001 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
+| `public/sounds/felt-2.mp3` | Impact Sounds: footstep_carpet_002 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
+| `public/sounds/felt-3.mp3` | Impact Sounds: footstep_carpet_003 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
+| `public/sounds/felt-4.mp3` | Impact Sounds: footstep_carpet_004 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
 | `public/sounds/rim-0.mp3` | Impact Sounds: impactWood_light_000 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
 | `public/sounds/rim-1.mp3` | Impact Sounds: impactWood_light_001 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |
 | `public/sounds/rim-2.mp3` | Impact Sounds: impactWood_light_002 | Kenney | CC0 1.0 | https://kenney.nl/assets/impact-sounds |

@@ -29,6 +29,8 @@ export interface Words {
   less: (n: number) => string;
   more: (n: number) => string;
   teaFor: string;
+  sale: (n: number) => string;
+  pay: (n: number) => string;
   tea: (n: number) => string;
   end: string;
   choose: string;
@@ -66,7 +68,9 @@ const en: Words = {
   walk: (x) => `Walk ${x}`,
   less: (x) => `Only ${x}`,
   more: (x) => `Go ${x}`,
-  teaFor: "for a glass of tea",
+  teaFor: "Costs a glass of tea",
+  sale: (x) => `for sale at ${n(x, "en")}`,
+  pay: (x) => `you pay ${n(x, "en")}`,
   tea: (x) => (x === 1 ? "1 glass of tea" : `${x} glasses of tea`),
   end: "Pass the dice",
   choose: "What you can do now",
@@ -123,7 +127,9 @@ const tr: Words = {
   walk: (x) => `${x} adım yürü`,
   less: (x) => `${x} adım`,
   more: (x) => `${x} adım`,
-  teaFor: "bir bardak çaya",
+  teaFor: "Bir bardak çay karşılığı",
+  sale: (x) => `satılık, ${n(x, "tr")}`,
+  pay: (x) => `${n(x, "tr")} ödersin`,
   tea: (x) => `${x} bardak çay`,
   end: "Zarları ver",
   choose: "Şimdi yapabileceklerin",

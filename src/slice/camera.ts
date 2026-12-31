@@ -12,10 +12,12 @@ export interface Pose {
   right?: number;
   up?: number;
   blur?: number;
+  /** Sharp this much behind (or before) the middle. */
+  deep?: number;
 }
 const RAD = Math.PI / 180;
 export class Camera {
-  private now = { at: new Vector3(0, 0, 6), dist: 12, az: 0, el: 30, right: 0, up: 0, blur: 2.6 };
+  private now = { at: new Vector3(0, 0, 6), dist: 12, az: 0, el: 30, right: 0, up: 0, blur: 2.6, deep: -0.2 };
   goal: Pose = { at: new Vector3(0, 0, 6), dist: 12, az: 0, el: 30 };
   /** Seconds it takes to get most of the way. */
   pace = 0.5;
@@ -23,7 +25,7 @@ export class Camera {
   private drift = { x: 0, y: 0 };
   spin = 0;
   private spun = 0;
-  private speed = { at: new Vector3(), dist: 0, az: 0, el: 0, right: 0, up: 0, blur: 0, spin: 0 };
+  private speed = { at: new Vector3(), dist: 0, az: 0, el: 0, right: 0, up: 0, blur: 0, deep: 0, spin: 0 };
   private stage: Stage;
   private calm: () => boolean;
   constructor(stage: Stage, calm: () => boolean) {
@@ -32,7 +34,7 @@ export class Camera {
     stage.ticks.push((dt, t) => this.move(dt, t));
   }
   jump() {
-    Object.assign(this.now, { right: 0, up: 0, blur: 2.6, ...this.goal, at: this.goal.at.clone() });
+    Object.assign(this.now, { right: 0, up: 0, blur: 2.6, deep: -0.2, ...this.goal, at: this.goal.at.clone() });
     this.spun = this.spin;
   }
   /** Turn a point on the board to where it lies once the board has finished turning. */
@@ -46,10 +48,10 @@ export class Camera {
     return [to + (d + k) * e, (v - w * k) * e];
   }
   private move(dt: number, t: number) {
-    const g = { right: 0, up: 0, blur: 2.6, ...this.goal };
+    const g = { right: 0, up: 0, blur: 2.6, deep: -0.2, ...this.goal };
     const n = this.now;
     const s = this.speed;
-    for (const k of ["dist", "az", "el", "right", "up", "blur"] as const) [n[k], s[k]] = this.spring(n[k], s[k], g[k], dt);
+    for (const k of ["dist", "az", "el", "right", "up", "blur", "deep"] as const) [n[k], s[k]] = this.spring(n[k], s[k], g[k], dt);
     for (const k of ["x", "y", "z"] as const) [n.at[k], s.at[k]] = this.spring(n.at[k], s.at[k], g.at[k], dt);
     [this.spun, s.spin] = this.spring(this.spun, s.spin, this.spin, dt);
     this.stage.turntable.rotation.y = this.spun;
@@ -68,7 +70,7 @@ export class Camera {
     cam.lookAt(n.at);
     const { x: w, y: h } = this.stage.size;
     cam.setViewOffset(w, h, -n.right * w, n.up * h, w, h);
-    this.stage.lens.focus = n.dist - 0.2;
+    this.stage.lens.focus = n.dist + n.deep;
     this.stage.lens.blur = n.blur;
   }
 }
