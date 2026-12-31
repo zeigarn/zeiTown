@@ -87,7 +87,7 @@ h1, h2, .cash { font-family: "Zeigarn", "Zeigarn Text", sans-serif; font-weight:
 
 .week { position: fixed; top: max(18px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); display: flex; gap: 5px; align-items: center; padding: 7px 10px 7px 7px; border-radius: 12px; background: var(--umber); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 6px 16px rgb(0 0 0 / 0.45); list-style: none; }
 .week img { display: block; border-radius: 3px; opacity: 0.66; }
-.week .past { visibility: hidden; }
+.week .past { display: none; }
 .week .today { display: flex; align-items: center; gap: 10px; padding-right: 10px; }
 .week .today img { width: 42px; height: 42px; opacity: 1; }
 .week span { font-weight: 600; font-size: 16px; line-height: 1.15; }
@@ -117,7 +117,7 @@ h1, h2, .cash { font-family: "Zeigarn", "Zeigarn Text", sans-serif; font-weight:
 .paper dl > div { display: flex; justify-content: space-between; padding: 3px 10px; }
 .paper dl > div:nth-child(odd) { background: rgb(60 50 40 / 0.07); }
 .paper dd { font-weight: 600; font-feature-settings: "tnum"; }
-.paper dl > .now { background: #22201f; color: #f6f3ea; border-radius: 3px; }
+.paper dl > div.now.now { background: #22201f; color: #f6f3ea; border-radius: 3px; }
 .kin { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 12px 10px 0; font-size: 16px; }
 .kin i { display: inline-block; width: 13px; height: 13px; margin-right: 6px; border-radius: 50%; border: 2px solid #22201f; vertical-align: -1px; }
 .kin .this { font-weight: 600; }
@@ -237,7 +237,7 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
 }
 @media (max-width: 759px), (max-aspect-ratio: 10/11) {
   .intro { left: 22px; right: 22px; top: auto; bottom: 26px; translate: none; max-width: none; gap: 12px; }
-  .intro::before { inset: auto -40px -120px; width: auto; height: 520px; background: linear-gradient(0deg, rgb(16 9 5 / 0.93) 48%, rgb(16 9 5 / 0)); }
+  .intro::before { inset: auto -40px -120px; width: auto; height: 660px; background: linear-gradient(0deg, rgb(16 9 5 / 0.93) 50%, rgb(16 9 5 / 0)); }
   .name { font-size: 66px; }
   .ways { justify-items: stretch; }
   .tools { top: max(10px, env(safe-area-inset-top)); right: 10px; bottom: auto; gap: 6px; }
@@ -253,17 +253,23 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
   .nsome .purse .name { font-size: 15px; line-height: 1.1; }
   .nsome .cash { font-size: 20px; }
   .nmany .purses { grid-template-columns: repeat(4, 1fr); gap: 8px 5px; }
+  .nmany .purses:not(:has(> :nth-child(7))) { grid-template-columns: repeat(3, 1fr); }
   .nmany .purse { grid-template-columns: auto 1fr; column-gap: 4px; padding: 3px 4px 5px 2px; min-height: 48px; }
-  .nmany .purse .face { width: 28px; height: 28px; margin: 4px 3px; grid-row: 1; }
+  .nmany .purse .face { width: 28px; height: 28px; margin: 5px; grid-row: 1; }
+  .faces { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .faces button { min-height: 46px; padding: 0 6px 0 0; gap: 3px; font-size: 15px; }
+  .faces:has(> :nth-child(5)) span { font-size: 0; }
+  .faces:has(> :nth-child(5)) small { font-size: 15px; font-weight: 600; }
+  .faces .face { width: 32px; height: 32px; margin: 5px; }
   .nmany .purse .name { display: none; }
   .nmany .purse .cash { grid-row: 1; align-self: center; font-size: 17px; min-width: 0; }
-  .week { top: calc(max(10px, env(safe-area-inset-top)) + var(--purses, 74px)); left: 10px; right: auto; padding: 4px 9px 4px 4px; gap: 3px; height: 46px; }
+  .week { top: calc(max(10px, env(safe-area-inset-top)) + var(--purses, 74px)); left: 10px; right: auto; padding: 4px 7px 4px 4px; gap: 3px; height: 46px; }
   .week { max-width: calc(100vw - 74px); }
-  .week .today span { max-width: 7.2em; }
-  .week img { width: 22px; height: 22px; }
+  .week .today span { white-space: nowrap; }
+  .week img { width: 19px; height: 19px; }
   .week .today { gap: 7px; padding-right: 3px; }
   .week .today img { width: 36px; height: 36px; }
-  .week span { font-size: 15px; line-height: 1.05; }
+  .week span { font-size: 14.5px; line-height: 1.1; }
   .week small { font-size: 14px; }
   .foot { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); gap: 9px; }
   .acts { width: 100%; max-width: none; gap: 9px; }

@@ -107,10 +107,13 @@ export class Table {
     const g = this.view.game;
     this.o.stage.signs.write(STOPS.map((s) => ({ name: w.place(s.id), note: !isDeed(s) ? "" : !g || !g.deeds[s.id].owner ? w.money(s.price) : g.deeds[s.id].pawned ? w.pawned : w.rent(R.rentOf(g, s.id)) })));
   }
-  /** The side in front first; the others follow by themselves, and `ready` tells when all are here. */
+  /** The side in front first, then what else the title shows. The rest waits until somebody leaves the title,
+   *  so that the first load stays small. `ready` tells when all are here. */
+  more: () => void = () => {};
   async build() {
     const { stage } = this.o;
-    await stage.build(STOPS.map((_, i) => (i <= 8 || i === 31 ? modelOf(i) : null)));
+    const leaving = new Promise<void>((r) => { this.more = r; });
+    await stage.build(STOPS.map((_, i) => (i <= 6 ? modelOf(i) : null)));
     const die = await model("die");
     for (let i = 0; i < 2; i += 1) {
       const d = i ? die.parts.die.clone() : die.parts.die;
@@ -126,17 +129,26 @@ export class Table {
       this.stalls.push(m.group);
       stage.add(m.group);
     }
-    stage.ticks.push((_, t) => this.alive(t));
+    stage.ticks.push((dt, t) => {
+      this.alive(t);
+      if (this.shot === "over" && this.view.over && !this.o.calm()) this.camera.swing -= dt * 0.07;
+    });
     this.dream();
     this.camera.jump();
     this.ready = (async () => {
-      const left = STOPS.map((_, i) => i).filter((i) => !stage.towns[i]).sort((a, b) => Math.min(a, 32 - a) - Math.min(b, 32 - b));
-      await Promise.all(Array.from({ length: 6 }, async () => {
-        for (let i = left.shift(); i !== undefined; i = left.shift()) {
-          await stage.place(i, modelOf(i));
-          this.sync(i);
-        }
-      }));
+      const fill = async (seen: (i: number) => boolean) => {
+        const left = STOPS.map((_, i) => i).filter((i) => !stage.towns[i] && seen(i)).sort((a, b) => Math.min(a, 32 - a) - Math.min(b, 32 - b));
+        await Promise.all(Array.from({ length: 6 }, async () => {
+          for (let i = left.shift(); i !== undefined; i = left.shift()) {
+            await stage.place(i, modelOf(i));
+            this.sync(i);
+          }
+        }));
+      };
+      // An upright phone shows the front side only; a wide picture all but the near right corner.
+      if (innerWidth > innerHeight) await fill((i) => i < 7 || i > 13);
+      await leaving;
+      await fill(() => true);
       const [coach, ship] = await Promise.all([model("omnibus"), model("ayvalik")]);
       const boat = new Group();
       const hull = ship.parts.ferry;
@@ -153,7 +165,7 @@ export class Table {
   }
   /** Behind the title: a table somebody has played at. */
   private dream() {
-    const levels: Record<string, number> = { safranbolu: 4, alacati: 4, goreme: 4, ayvalik: 0, bodrum: 2, amasra: 4, assos: 3 };
+    const levels: Record<string, number> = { safranbolu: 4, alacati: 4, goreme: 4, ayvalik: 0, bodrum: 2, assos: 3 };
     STOPS.forEach((s, i) => {
       if (isDeed(s)) this.o.stage.set(i, levels[s.id] ?? 0, true);
     });
@@ -218,6 +230,7 @@ export class Table {
     const mine = this.round;
     const fresh = g.day === 1 && g.turn === 0 && g.stage === "roll" && g.players.every((p) => p.pos === 0);
     this.set({ game: g, ...this.seen(g), busy: true, over: false });
+    this.more();
     await this.ready;
     const { stage, sounds, calm } = this.o;
     const ids = g.players.map((p) => p.figure as FigureId);
@@ -329,13 +342,12 @@ export class Table {
     } else if (shot === "guests") {
       this.side(0);
       const p = placeOf(0);
-      pose = ph ? { at: new Vector3(p.x + 0.1, 0.2, p.z + 0.1), dist: 9.6, az: 8, el: 34, up: 0.31, blur: 1.5 } : { at: new Vector3(p.x + 0.35, 0.25, p.z), dist: 7.4, az: 6, el: 27, right: 0.24, blur: 1.6 };
+      pose = ph ? { at: new Vector3(p.x + 0.1, 0.2, p.z + 0.1), dist: 9.6, az: 8, el: 34, up: 0.31, blur: 1.5 } : { at: new Vector3(p.x + 0.2, 0.25, p.z - 0.1), dist: 7.2, az: 12, el: 27, right: -0.17, blur: 1.4 };
     } else if (shot === "tray") pose = { at: new Vector3(0, 0, ph ? -0.3 : -0.55), dist: ph ? 12.6 : 7.6, az: 0, el: 55, up: ph ? 0.07 : 0.05, blur: 1.6 };
     else if (shot === "over") {
-      const best = this.g.players.findIndex((p) => p.id === this.g.winners[0]);
-      const p = placeOf(this.at[best]);
-      this.side(Math.floor(this.at[best] / 8));
-      pose = { at: cam.onTable(new Vector3(p.x, 0.25, p.z)), dist: ph ? 11 : 8.6, az: -8, el: 24, right: ph ? 0 : -0.2, up: ph ? 0.29 : 0, blur: 2 };
+      // The finished board, slowly turning; it starts where the winner stands.
+      this.side(Math.floor(this.at[this.g.players.findIndex((p) => p.id === this.g.winners[0])] / 8));
+      pose = { at: new Vector3(0, 0.3, 5.3), dist: ph ? 15 : 11.4, az: 0, el: ph ? 30 : 25, right: ph ? 0 : -0.17, up: ph ? 0.27 : 0, blur: 1.5 };
     } else {
       const i = shot === "town" ? stop : (this.at[this.who] ?? 0);
       const place = placeOf(i);
@@ -346,7 +358,7 @@ export class Table {
       at.y = shot === "town" ? 0.32 : 0.26;
       const right = this.card && !ph ? -0.16 : 0;
       const up = ph ? (this.card ? 0.235 : shot === "town" ? 0.08 : 0.1) : shot === "town" ? 0 : 0.035;
-      pose = shot === "town" ? { at, dist: ph ? 9.6 : 6, az: at.x * -2 + 10, el: 25, right, up, blur: 2 } : { at, dist: ph ? 9.6 : 7.2, az: at.x * -2.4 - 6, el: ph ? 31 : 26, right, up, blur: 1.7 };
+      pose = shot === "town" ? { at, dist: ph ? 9.6 : 6, az: at.x * -2 + 10, el: 25, right, up, blur: 2 } : { at, dist: ph ? 9.6 : 7.2, az: at.x * -2.4 - 6, el: ph ? 31 : 26, right, up, blur: 1.15, deep: 0.25 };
     }
     cam.goal = pose;
   }

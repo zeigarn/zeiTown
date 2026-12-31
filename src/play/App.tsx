@@ -10,7 +10,8 @@ import { COLOURS, FIGURES, type FigureId } from "./figures";
 import { Bus, Debt, Help, Inn, Invite, Menu, Towns, Trade, type Wishes } from "./panels";
 import { Face, MenuIcon, MusicIcon, Plate, SoundIcon, Tea } from "./parts";
 import { rngFrom } from "./rng";
-import { FIRST, Setup, Title, seatsOf, type Seat } from "./setup";
+import { FIRST, seatsOf, type Seat } from "./seats";
+import { Setup, Title } from "./setup";
 import { Sounds } from "./sound";
 import { Table } from "./table";
 import { WORDS, type Words } from "./words";
@@ -85,7 +86,8 @@ export function App() {
       }
       if (gone) return stage.dispose();
       sounds.fetch();
-      let dpr = Math.min(devicePixelRatio, stage.phone ? 1.6 : 1.4);
+      const fine = Math.min(devicePixelRatio, stage.phone ? 1.6 : 1.4);
+      let dpr = fine;
       const fit = (jump = false) => {
         stage.resize(innerWidth, innerHeight, dpr);
         t.layout(isPhone(), jump);
@@ -106,8 +108,10 @@ export function App() {
       if (!film) {
         // If the picture cannot keep up, it gets coarser before it gets slower.
         let last = performance.now();
+        // Something else may have held the machine up, so it tries the finer picture again, each time later.
         let slow = 0;
         let seen = 0;
+        let patience = 300;
         const loop = (at: number) => {
           frame = requestAnimationFrame(loop);
           const dt = (at - last) / 1000;
@@ -119,6 +123,11 @@ export function App() {
               dpr = Math.max(0.8, dpr * 0.84);
               seen = 0;
               slow = 1 / 60;
+              patience = Math.min(patience * 1.6, 4000);
+              fit();
+            } else if (seen > patience && slow < 1 / 56 && dpr < fine) {
+              dpr = Math.min(fine, dpr / 0.84);
+              seen = 0;
               fit();
             }
           }
@@ -142,7 +151,10 @@ export function App() {
   const go = (to: Screen) => {
     setOver(null);
     setScreen(to);
-    if (to === "setup") table!.look("guests");
+    if (to === "setup") {
+      table!.more();
+      table!.look("guests");
+    }
   };
   const play = (g: R.Game) => {
     go("play");
@@ -211,7 +223,6 @@ function Play({ table, w, sounds, tap, held, again, home }: { table: Table; w: W
     // The pose follows the card, not every change of the game.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table, buying, stamped, open, forced, v.notice, v.ask, v.busy, v.over, peek]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => setPanel(null), [v.turn, v.over]);
 
   // Several things to choose from: the group takes the focus, so that a stray Enter does nothing and Tab leads in.

@@ -1,27 +1,10 @@
 // Before the first throw: the title, and who sits where.
 import { useEffect, useRef, useState } from "react";
-import { MINDS } from "../town/minds";
 import * as R from "../town/rules";
 import { FIGURES, type FigureId } from "./figures";
 import { Either, Face, Plate, Sheet } from "./parts";
+import type { Seat } from "./seats";
 import type { Words } from "./words";
-
-export interface Seat { figure: FigureId; name: string; mind: boolean }
-export const FIRST: Seat[] = [{ figure: "kangal", name: "", mind: false }, { figure: "frog", name: "", mind: true }, { figure: "bear", name: "", mind: true }];
-
-/** Names are told apart by the game, so no two may be alike. */
-export function seatsOf(seats: Seat[], w: Words, rnd: () => number): R.Seat[] {
-  const taken = new Set<string>();
-  const minds = Object.keys(MINDS);
-  const from = Math.floor(rnd() * minds.length);
-  return seats.map((s, i) => {
-    const base = s.name.trim().replace(/\s+/g, " ").slice(0, 14) || w.figures[s.figure];
-    let name = base;
-    for (let k = 2; taken.has(name); k += 1) name = `${base} ${k}`;
-    taken.add(name);
-    return { name, figure: s.figure, mind: s.mind ? minds[(from + i) % minds.length] : null };
-  });
-}
 
 export function Title({ w, kept, begin, resume, help }: { w: Words; kept: R.Game | null; begin: () => void; resume: () => void; help: () => void }) {
   return (

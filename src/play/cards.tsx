@@ -4,7 +4,8 @@ import { motifPicture } from "../scene/paint";
 import { FAMILY_TOWNS, HARBOURS, STOPS, isDeed, stopAt, type Harbour, type Town } from "../town/board";
 import * as R from "../town/rules";
 import { COLOURS, type FigureId } from "./figures";
-import { FAMILY_COLOUR, Hold, Motif, Plate, Stamp } from "./parts";
+import { Hold, Motif, Plate, Stamp } from "./parts";
+import { FAMILY_COLOUR } from "./seats";
 import type { Sounds } from "./sound";
 import type { Words } from "./words";
 
@@ -23,7 +24,7 @@ export function DeedCard({ g, s, w, sounds, stamped, choice }: { g: R.Game; s: T
   const rows: [string, string, number][] = s.kind === "town" ? [[w.deed.bare, rent(0), 0], ...w.deed.houses.map((h, i): [string, string, number] => [h, rent(i + 1), i + 1]), [w.deed.landmark, rent(4), 4]] : R.RULES.harbourRent.map((r, i) => [w.deed.harbours[i], String(r), i]);
   const now = s.kind === "town" ? (deed.owner ? deed.level : -1) : deed.owner ? held - 1 : -1;
   const who = R.playerById(g, deed.owner);
-  const fine = who ? `${who === p ? w.deed.yours : w.deed.owner(who.name)}${deed.pawned ? `. ${w.pawned}` : ""}` : s.kind === "town" ? (held === 3 ? w.deed.completes : held === 2 ? w.deed.second : w.deed.market) : "";
+  const fine = who ? `${who === p ? w.deed.mine : w.deed.owner(who.name)}${deed.pawned ? ` ${w.pawned}.` : ""}` : s.kind === "town" ? (held === 3 ? w.deed.completes : held === 2 ? w.deed.second : w.deed.market) : "";
   return (
     <section className={`deed${stamped ? " stamped" : ""}`} role="dialog" aria-label={`${w.deed.of}: ${w.place(s.id)}`}>
       <div className="paper">

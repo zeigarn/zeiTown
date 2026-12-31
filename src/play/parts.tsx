@@ -1,7 +1,7 @@
 // The pieces every screen is made of: enamel plates, paper, panels, small pictures.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motifPicture } from "../scene/paint";
-import type { Stop, Family } from "../town/board";
+import type { Stop } from "../town/board";
 import { COLOURS, type FigureId } from "./figures";
 
 /** An enamelled plate one can press. */
@@ -72,7 +72,6 @@ export function Sheet({ title, text, children, foot, onClose, close, wide, paper
 }
 export const Face = ({ figure, size = 44 }: { figure: string; size?: number }) => <img className="face" src={`${import.meta.env.BASE_URL}figures/${figure}.webp`} alt="" width={size} height={size} style={{ ["--own" as string]: COLOURS[figure as FigureId] }} />;
 export const Motif = ({ stop, size = 34 }: { stop: Stop; size?: number }) => <img className="motif" src={motifPicture(stop.kind === "town" ? stop.family : "harbour")} alt="" width={size} height={size} />;
-export const FAMILY_COLOUR: Record<Family, string> = { timber: "#6b3f24", white: "#1f5f8f", rock: "#a85a35", stone: "#8f6420", marble: "#3f6f68", castle: "#2c5675", highland: "#40602b" };
 
 /** Pressed by hand, so the ink is not even. */
 export function Stamp({ text }: { text: string }) {

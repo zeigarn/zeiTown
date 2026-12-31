@@ -137,7 +137,7 @@ const en = {
     "early-market": "The stallholders are early this week. The market moves on today.",
   } as Record<string, string>,
 
-  deed: { of: "Deed", harbour: "Harbour", rent: "A visitor pays", bare: "Town alone", houses: ["1 house", "2 houses", "3 houses"], landmark: "Landmark", harbours: ["1 harbour", "2 harbours", "3 harbours", "4 harbours"], market: "Twice as much on market day.", family: "The family", free: "free", yours: "yours", buy: (x: string) => `Buy for ${x}`, hold: "Hold to stamp", again: "Press once more to buy", leave: "Leave it", short: "Not enough in your purse", sold: "SOLD", completes: "With this one all three are yours, and you may build a landmark.", second: "Your second of this family. You may build.", owner: (x: string) => `Belongs to ${x}`, sale: (x: string) => `For sale at ${x}` },
+  deed: { of: "Deed", harbour: "Harbour", rent: "A visitor pays", bare: "Town alone", houses: ["1 house", "2 houses", "3 houses"], landmark: "Landmark", harbours: ["1 harbour", "2 harbours", "3 harbours", "4 harbours"], market: "Twice as much on market day.", family: "The family", free: "free", yours: "yours", mine: "This one is yours.", buy: (x: string) => `Buy for ${x}`, hold: "Hold to stamp", again: "Press once more to buy", leave: "Leave it", short: "Not enough in your purse", sold: "SOLD", completes: "With this one all three are yours, and you may build a landmark.", second: "Your second of this family. You may build.", owner: (x: string) => `Belongs to ${x}.`, sale: (x: string) => `For sale at ${x}` },
   corner: { square: "Whoever passes or lands here gets 150 akçe.", teagarden: "A glass of tea for whoever lands here.", craftsmen: "Whoever lands here may build one house or landmark for half.", busstation: "From here the coach goes to any town, for 80 akçe.", board: "Somebody has pinned a notice here. You find out when you land." } as Record<string, string>,
 
   week: "The market’s week",
@@ -181,7 +181,7 @@ const en = {
 
   line: (k: string, p: P): string => {
     const m = (x: string | number) => `${n(x, "en")} akçe`;
-    const at = p.stop ? en.place(String(p.stop)) : "";
+    const at = p.stop ? en.place(String(p.stop)).replace(/^The /, "").replace(/^(Square|Tea|Craft|Bus|Notice)/, "the $1") : "";
     const f = p.family ? en.family[p.family as Family] : "";
     switch (k) {
       case "start": return `${p.name} begins.`;
@@ -362,7 +362,7 @@ const tr: Words = {
     "early-market": "Pazarcılar bu hafta erkenci. Pazar bugün yer değiştiriyor.",
   },
 
-  deed: { of: "Tapu", harbour: "Liman", rent: "Uğrayan öder", bare: "Boş kasaba", houses: ["1 ev", "2 ev", "3 ev"], landmark: "Simge yapı", harbours: ["1 liman", "2 liman", "3 liman", "4 liman"], market: "Pazar gününde iki katı.", family: "Ailesi", free: "sahipsiz", yours: "senin", buy: (x) => `Satın al: ${x}`, hold: "Mühür için basılı tut", again: "Almak için bir daha bas", leave: "Kalsın", short: "Kesende yeterli akçe yok", sold: "SATILDI", completes: "Bununla üçü de senin olur, simge yapıyı kurabilirsin.", second: "Bu aileden ikinci kasaban. Artık ev kurabilirsin.", owner: (x) => `Sahibi: ${x}`, sale: (x) => `Satılık: ${x}` },
+  deed: { of: "Tapu", harbour: "Liman", rent: "Uğrayan öder", bare: "Boş kasaba", houses: ["1 ev", "2 ev", "3 ev"], landmark: "Simge yapı", harbours: ["1 liman", "2 liman", "3 liman", "4 liman"], market: "Pazar gününde iki katı.", family: "Ailesi", free: "sahipsiz", yours: "senin", mine: "Burası senin.", buy: (x) => `Satın al: ${x}`, hold: "Mühür için basılı tut", again: "Almak için bir daha bas", leave: "Kalsın", short: "Kesende yeterli akçe yok", sold: "SATILDI", completes: "Bununla üçü de senin olur, simge yapıyı kurabilirsin.", second: "Bu aileden ikinci kasaban. Artık ev kurabilirsin.", owner: (x) => `Sahibi: ${x}.`, sale: (x) => `Satılık: ${x}` },
   corner: { square: "Buradan geçen ya da burada duran 150 akçe alır.", teagarden: "Burada durana bir bardak çay.", craftsmen: "Burada duran, bir evi ya da simge yapıyı yarı fiyata kurar.", busstation: "Buradan her kasabaya otobüs kalkar, bileti 80 akçe.", board: "Birisi buraya bir ilan asmış. Ne yazdığını durunca öğrenirsin." },
 
   week: "Pazarın haftası",
