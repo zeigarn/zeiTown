@@ -5,4 +5,6 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   base: "./",
   plugins: [react()],
+  // The present game at index.html, the new one's first finished side at slice.html.
+  build: { target: "es2022", rollupOptions: { input: ["index.html", "slice.html"] } },
 });
