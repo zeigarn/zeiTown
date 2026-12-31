@@ -82,10 +82,14 @@ Temperaments with four players: careful 24, trader 24, daring 26, builder 26 %.
 
 A small town on a table at night, one warm lamp. Every surface is something one wants to touch: oiled walnut, glazed clay, plaster, tuff, felt, brass, enamel.
 
-- **A town for sale is unglazed clay.** Buying it fires the glaze: colour runs over the plot, trees come up, the brass flag goes in. Houses click into sockets that are there from the start. The landmark is an event.
-- **Name plates are enamel**, like the street signs and house numbers of Turkish towns: cobalt, convex, white letters, two brass screws. The logo is one of them.
+- **A town for sale is unglazed clay.** Buying it fires the glaze: colour runs over the plot, lamps go on, the brass flag goes in. Houses click into sockets that are there from the start. The landmark is an event.
+- **Name plates are enamel**, like the street signs and house numbers of Turkish towns: cobalt, convex, white letters, two brass screws. Once a town is owned, its sign says what a visitor pays today.
 - **The camera goes with the figure** round the table, so whoever moves is always in front.
 - **The dice fall first in physics, then in meaning:** the throw is computed ahead, and the die is turned before it leaves the hand so that it comes to rest on the number the rules have drawn.
+- **The mark** is a porcelain die that lives under a Safranbolu roof: five pips, five windows, one of them lit. The app icon sets it on an enamel plate.
+- **The sea** in the middle is carved in scales of waves and glazed.
+- **The market** is a stall with a striped awning in each town of today's family; at a new day the stalls move on.
+- **Nothing important on one press:** a deed is stamped by holding the button; assistive tools press twice.
 - **Figures** are carved or glazed, each walks in its own way.
 
 Type: Zeigarn Bold for names and big words, Zeigarn Text for everything one reads.
