@@ -148,6 +148,7 @@ export class Stage {
   set(i: number, level: number, owned: boolean) {
     const t = this.towns[i];
     if (!t) return;
+    if (level > 0 && !t.complete()) void t.rest().then(() => this.set(i, level, owned), () => {});
     t.uniforms.uGlaze.value = owned ? 1 : 0;
     t.uniforms.uLit.value = owned ? 1 : 0;
     t.uniforms.uStands.value = new Vector4(...[1, 2, 3, 4].map((n) => (level >= n ? 1 : 0)));

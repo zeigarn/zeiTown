@@ -42,7 +42,7 @@ The new table:
 
 - `src/town/` — board, rules, computer players; pure functions, every coin booked against the bank.
 - `src/scene/` — the material, light, lens and loading (three.js).
-- `src/slice/` — figures, dice, camera, sounds, words and the interface.
+- `src/play/` — figures, dice, camera, sounds, words and the interface.
 - `tools/models/` — towns, figures and board, modelled in code. `tools/film.mjs` takes stills and films, `tools/play.mjs` plays by keyboard, `tools/logo.mjs` draws the logo (`docs/brand/`).
 
 The earlier game:

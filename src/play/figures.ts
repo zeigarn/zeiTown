@@ -7,8 +7,9 @@ import type { Stage } from "../scene/stage";
 import type { Sounds } from "./sound";
 import { ease, mix, type Time } from "./time";
 
-export type FigureId = "kangal" | "frog";
-export const COLOURS: Record<FigureId, string> = { kangal: "#a5301f", frog: "#d9981e" };
+export const FIGURES = ["kangal", "frog", "bear", "badger", "orca", "pig", "coil", "tractor"] as const;
+export type FigureId = (typeof FIGURES)[number];
+export const COLOURS: Record<FigureId, string> = { kangal: "#a5301f", frog: "#d9981e", bear: "#1f5fa8", badger: "#e6dcc6", orca: "#1f8f86", pig: "#c65a86", coil: "#6c4aa0", tractor: "#4f8a34" };
 export const SCALE = 0.42;
 export type Mood = "pay" | "win" | "proud" | "sad";
 

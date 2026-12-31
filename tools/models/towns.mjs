@@ -2,10 +2,10 @@
 import { M, Part, blend, doorIn, hex, reseed, rnd, shade, tree, windowIn } from "./kit.mjs";
 import { ball, block, bump, cells, clamp, cone, cut, egg, fbm, limb, mirror, mix, noise, ring, smooth, sun, union } from "./sdf.mjs";
 
-const PW = 1.26, PD = 1.76;
-const clay = hex(0xb98a68);
+export const PW = 1.26, PD = 1.76;
+export const clay = hex(0xb98a68);
 /** The ground as a height field with pressed-in sockets. sockets: [x, z, w, d, ry, level] */
-function ground(P, height, paint, sockets, { nx = 60, nz = 84 } = {}) {
+export function ground(P, height, paint, sockets, { nx = 60, nz = 84 } = {}) {
   const inS = (x, z, s, grow = 0) => { const c = Math.cos(s[4]), e = Math.sin(s[4]), a = x - s[0], b = z - s[1]; const u = a * c - b * e, v = a * e + b * c; return Math.max(Math.abs(u) - s[2] / 2 - grow, Math.abs(v) - s[3] / 2 - grow); };
   const H = (x, z) => { let y = height(x, z); for (const s of sockets) { const d = inS(x, z, s); y = mix(s[5], y, smooth(0.0, 0.07, d)); if (d < 0.006) y = s[5] - 0.014; } const ed = Math.min(PW / 2 - Math.abs(x), PD / 2 - Math.abs(z)); return y - 0.03 * (1 - smooth(0, 0.035, ed)); };
   const g = [], e = 0.008;
@@ -22,19 +22,19 @@ function ground(P, height, paint, sockets, { nx = 60, nz = 84 } = {}) {
   for (const s of sockets) P.lathe([s[0], s[5] - 0.016, s[1]], [[0.016, 0], [0.016, 0.014], [0.011, 0.019], [0, 0.02]], hex(0xd0a046), M.brass, { seg: 10 });
   return H;
 }
-const cobble = (x, z, c) => { const k = cells(x * 26, 0.5, z * 26); return shade(c, 0.72 + 0.42 * (1 - k)); };
-const grass = (x, z, a = hex(0x4f6030), b = hex(0x7a7a42)) => blend(a, b, 0.5 + 0.7 * fbm(x * 7, 3, z * 7, 3));
-const plant = (P, H, list) => { for (const [k, x, z, s = 1] of list) P.add(tree(k), { at: [x, H(x, z) - 0.004, z], ry: rnd(0, 6), s: [s * rnd(0.92, 1.08), s * rnd(0.92, 1.1), s * rnd(0.92, 1.08)] }); };
+export const cobble = (x, z, c) => { const k = cells(x * 26, 0.5, z * 26); return shade(c, 0.72 + 0.42 * (1 - k)); };
+export const grass = (x, z, a = hex(0x4f6030), b = hex(0x7a7a42)) => blend(a, b, 0.5 + 0.7 * fbm(x * 7, 3, z * 7, 3));
+export const plant = (P, H, list) => { for (const [k, x, z, s = 1] of list) P.add(tree(k), { at: [x, H(x, z) - 0.004, z], ry: rnd(0, 6), s: [s * rnd(0.92, 1.08), s * rnd(0.92, 1.1), s * rnd(0.92, 1.08)] }); };
 /** Low wall of piled stones. */
-function wall(P, H, pts, h = 0.05, col = hex(0xa89a86)) {
+export function wall(P, H, pts, h = 0.05, col = hex(0xa89a86)) {
   for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / 0.042), ry = -Math.atan2(b[1] - a[1], b[0] - a[0]);
     for (let r = 0; r < Math.round(h / 0.024); r++) for (let k = 0; k < n; k++) { const t = (k + 0.5 + (r % 2 ? 0.4 : 0)) / n; if (t > 1) continue; const x = mix(a[0], b[0], t), z = mix(a[1], b[1], t); P.box([x, H(x, z) + r * 0.023 - 0.005, z], [0.044 * rnd(0.8, 1.05), 0.026 * rnd(0.85, 1.1), 0.036 * rnd(0.8, 1.1)], shade(col, rnd(0.78, 1.12)), M.stone, { r: 0.007, ry: ry + rnd(-0.12, 0.12), cut: 1 }); } }
 }
-const RED = hex(0x9a452b);
+export const RED = hex(0x9a452b);
 
 // ---------------------------------------------------------------- timber
 /** An Ottoman town house: stone below, white plaster and dark timber above, storeys that lean out. */
-function konak({ w = 0.34, d = 0.3, floors = 2, plaster = hex(0xf0e6d2), wood = hex(0x4b2d1a), bay = true, n = 4 } = {}) {
+export function konak({ w = 0.34, d = 0.3, floors = 2, plaster = hex(0xf0e6d2), wood = hex(0x4b2d1a), bay = true, n = 4 } = {}) {
   const P = new Part(); const g = 0.13; let y = g;
   P.box([0, 0, 0], [w, g, d], hex(0xb9a98d), M.stone, { r: 0.008 });
   for (let i = 0; i < 9; i++) P.box([rnd(-w / 2.3, w / 2.3), rnd(0.01, g - 0.03), d / 2 + 0.001], [rnd(0.03, 0.05), rnd(0.014, 0.022), 0.006], shade(hex(0xa8977a), rnd(0.8, 1.15)), M.stone, { r: 0.003 });
@@ -76,8 +76,8 @@ export function safranbolu() {
 }
 
 // ---------------------------------------------------------------- white
-const BLUE = hex(0x2f6fa3), LIME = hex(0xf4efe4);
-function whiteHouse({ w = 0.34, d = 0.3, h = 0.21, up = 0, door = BLUE, shutters = BLUE, bough = true, stone = false, pergola = false } = {}) {
+export const BLUE = hex(0x2f6fa3), LIME = hex(0xf4efe4);
+export function whiteHouse({ w = 0.34, d = 0.3, h = 0.21, up = 0, door = BLUE, shutters = BLUE, bough = true, stone = false, pergola = false } = {}) {
   const P = new Part(); P.box([0, 0, 0], [w, h, d], LIME, M.plaster, { r: 0.014, cut: 0.06 });
   P.box([0, h - 0.004, 0], [w - 0.012, 0.03, d - 0.012], LIME, M.plaster, { r: 0.01 }); P.box([0, h + 0.012, 0], [w - 0.055, 0.016, d - 0.055], hex(0xcfc3ae), M.plaster, { r: 0.002 });
   if (stone) for (let i = 0; i < 26; i++) { const s = rnd() > 0.5 ? 1 : -1; P.box([s * (w / 2 - rnd(0.012, 0.03)), rnd(0, h - 0.03), d / 2 + 0.0005], [rnd(0.026, 0.045), 0.02, 0.006], shade(hex(0xd0b48c), rnd(0.85, 1.1)), M.stone, { r: 0.003 }); }
@@ -127,10 +127,10 @@ export function bodrum() {
 }
 
 // ---------------------------------------------------------------- rock
-const TUFF = hex(0xe3bf98), ROSE = hex(0xd79c7c), CREAM = hex(0xf2dfc2), BASALT = hex(0x5e4a42);
-const strata = (p, e) => { const b = p[1] * 11 + 0.7 * fbm(p[0] * 5, p[1] * 3, p[2] * 5, 3); const t = 0.5 + 0.5 * Math.sin(b * 2.3); return shade(blend(blend(TUFF, ROSE, t * 0.75), CREAM, 0.35 * (0.5 + 0.5 * Math.sin(b * 5.1 + 1))), 0.94 + 0.12 * clamp(e, -1, 1)); };
+export const TUFF = hex(0xe3bf98), ROSE = hex(0xd79c7c), CREAM = hex(0xf2dfc2), BASALT = hex(0x5e4a42);
+export const strata = (p, e) => { const b = p[1] * 11 + 0.7 * fbm(p[0] * 5, p[1] * 3, p[2] * 5, 3); const t = 0.5 + 0.5 * Math.sin(b * 2.3); return shade(blend(blend(TUFF, ROSE, t * 0.75), CREAM, 0.35 * (0.5 + 0.5 * Math.sin(b * 5.1 + 1))), 0.94 + 0.12 * clamp(e, -1, 1)); };
 /** A fairy chimney: soft tuff worn to a cone, a hard cap on top. */
-const chimney = (x, z, r, h, y = 0, lean = 0) => { const q = h * 0.12; const body = (px, py, pz) => { const t = clamp((py - y) / h), a = px - x - lean * t, b = pz - z; const an = Math.atan2(b, a); const R = r * (1.06 - 0.74 * t ** 0.85 + 0.12 * Math.sin(t * 7 + x * 20)) * (1 + 0.05 * Math.sin(an * 5 + t * 3) + 0.05 * noise(a * 16, py * 7, b * 16)); const d = (Math.hypot(a, b) - R) * 0.86; return Math.max(d, y - 0.05 - py, py - y - h); };
+export const chimney = (x, z, r, h, y = 0, lean = 0) => { const q = h * 0.12; const body = (px, py, pz) => { const t = clamp((py - y) / h), a = px - x - lean * t, b = pz - z; const an = Math.atan2(b, a); const R = r * (1.06 - 0.74 * t ** 0.85 + 0.12 * Math.sin(t * 7 + x * 20)) * (1 + 0.05 * Math.sin(an * 5 + t * 3) + 0.05 * noise(a * 16, py * 7, b * 16)); const d = (Math.hypot(a, b) - R) * 0.86; return Math.max(d, y - 0.05 - py, py - y - h); };
   const cap = (px, py, pz) => { const a = px - x - lean, b = pz - z, k = 1 + 0.18 * noise(a * 14 + 4, py * 14, b * 14); return egg([0, y + h + q * 0.35, 0], [r * 0.6 * k, q * 0.95, r * 0.56 * k])(a, py, b) * 0.8; }; return { body, cap }; };
 export function goreme() {
   reseed(41); const S = [[-0.33, 0.42, 0.32, 0.28, 0.08, 0.03], [0.35, 0.4, 0.3, 0.28, -0.1, 0.03], [0.34, -0.08, 0.3, 0.28, 0.05, 0.08], [-0.24, -0.42, 0.42, 0.42, 0, 0.13]];
@@ -155,8 +155,8 @@ export function goreme() {
 }
 
 // ---------------------------------------------------------------- marble
-const MARBLE = hex(0xe9e1d2), ANDESITE = hex(0x9a9186);
-function stoneHouse({ w = 0.32, d = 0.27, h = 0.17 } = {}) { const P = new Part(); P.box([0, 0, 0], [w, h, d], ANDESITE, M.stone, { r: 0.008, cut: 0.07 }); for (const [ry, l, o] of [[0, w, d / 2], [Math.PI / 2, d, w / 2], [-Math.PI / 2, d, w / 2]]) P.in({ ry }, () => { for (let r = 0; r < 7; r++) for (let i = 0; i < Math.floor(l / 0.045); i++) P.box([-l / 2 + 0.028 + i * 0.045 + (r % 2 ? 0.012 : 0), 0.003 + r * 0.0235, o], [0.042 * rnd(0.75, 1), 0.021, 0.007], shade(blend(ANDESITE, hex(0xb7a488), rnd()), rnd(0.8, 1.12)), M.stone, { r: 0.004, cut: 1 }); });
+export const MARBLE = hex(0xe9e1d2), ANDESITE = hex(0x9a9186);
+export function stoneHouse({ w = 0.32, d = 0.27, h = 0.17 } = {}) { const P = new Part(); P.box([0, 0, 0], [w, h, d], ANDESITE, M.stone, { r: 0.008, cut: 0.07 }); for (const [ry, l, o] of [[0, w, d / 2], [Math.PI / 2, d, w / 2], [-Math.PI / 2, d, w / 2]]) P.in({ ry }, () => { for (let r = 0; r < 7; r++) for (let i = 0; i < Math.floor(l / 0.045); i++) P.box([-l / 2 + 0.028 + i * 0.045 + (r % 2 ? 0.012 : 0), 0.003 + r * 0.0235, o], [0.042 * rnd(0.75, 1), 0.021, 0.007], shade(blend(ANDESITE, hex(0xb7a488), rnd()), rnd(0.8, 1.12)), M.stone, { r: 0.004, cut: 1 }); });
   doorIn(P, [-w * 0.2, 0, d / 2 + 0.004], 0.056, 0.1, hex(0x3f6b5c), { stone: hex(0xcfc4b2) }); windowIn(P, [w * 0.2, 0.06, d / 2 + 0.005], 0.044, 0.055, { frame: hex(0x3f6b5c) }); windowIn(P, [w / 2 + 0.005, 0.06, 0], 0.04, 0.05, { frame: hex(0x3f6b5c), ry: Math.PI / 2 }); P.roof([0, h, 0], w + 0.07, d + 0.07, 0.095, hex(0x8f4a32), { rows: 5, gable: ANDESITE }); P.box([w * 0.3, h + 0.02, -0.04], [0.036, 0.1, 0.036], ANDESITE, M.stone); return P; }
 export function assos() {
   reseed(53); const S = [[-0.34, 0.45, 0.33, 0.28, 0.08, 0.02], [0.34, 0.48, 0.33, 0.28, -0.08, 0.02], [0.4, 0.06, 0.32, 0.28, 0.0, 0.06], [-0.02, -0.4, 0.86, 0.62, 0, 0.3]];
@@ -192,6 +192,8 @@ export function amasra() {
 }
 
 // ---------------------------------------------------------------- harbour
+/** A small open boat, lying along z. */
+export const boat = (col, l = 0.2) => { const P = new Part(), w = l * 0.36; const f = (x, y, z) => { const t = clamp(Math.abs(z) / (l / 2)), W = (w / 2) * Math.sqrt(Math.max(0.0001, 1 - t ** 2.4)), sh = 0.018 + 0.022 * t * t; const out = Math.max((Math.abs(x) - W * (0.62 + 0.38 * smooth(-0.03, 0.02, y))) * 0.7, y - sh, -0.035 - y); const inn = Math.max((Math.abs(x) - W * 0.8) * 0.7, -0.006 - y, Math.abs(z) - l * 0.42); return Math.max(out, -inn); }; P.sculpt(f, [-w, -0.05, -l * 0.6], [w, 0.06, l * 0.6], 64, (p, n) => [p[1] < -0.012 ? hex(0x8a2f22) : Math.abs(p[0]) < w * 0.36 && n[1] > 0.4 ? hex(0xb98a58) : p[1] > 0.012 && n[1] > 0.4 ? hex(0xf0e6d2) : col, n[1] > 0.5 ? M.wood : M.glaze], { keep: 0.4, err: 0.003 }); for (const z of [-0.2, 0.12]) P.box([0, 0.006, z * l], [w * 0.7, 0.006, 0.02], hex(0xb98a58), M.wood, { r: 0.002 }); return P; };
 export function ayvalik() {
   reseed(71); const base = new Part(); const quay = (x, z) => z - 0.32 - (Math.abs(x + 0.42) < 0.13 ? -0.42 : 0);
   const land = (x, z) => smooth(0.0, 0.03, quay(x, z));
@@ -204,7 +206,6 @@ export function ayvalik() {
   for (const x of [-0.02, 0.2, 0.42]) base.lathe([x, 0.036, 0.345], [[0.013, 0], [0.01, 0.012], [0.016, 0.022], [0, 0.026]], hex(0x3a3f3c), M.brass, { seg: 10 });
   base.lathe([-0.42, 0.03, 0.0], [[0.075, 0], [0.075, 0.03], [0.056, 0.036], [0.044, 0.25], [0.056, 0.256], [0.056, 0.268], [0.034, 0.27]], hex(0xf4efe4), M.plaster, { seg: 20, colour: (u, i) => (i === 3 ? hex(0xf4efe4) : hex(0xc23b2a)) }); base.lathe([-0.42, 0.298, 0], [[0.03, 0], [0.03, 0.045]], hex(0xffd27a), M.window, { seg: 12 }); base.lathe([-0.42, 0.342, 0], [[0.04, 0], [0.026, 0.02], [0, 0.036]], hex(0xc23b2a), M.glaze, { seg: 14 }); doorIn(base, [-0.42, 0.06, 0.055], 0.034, 0.06, hex(0x1f5fa0));
   plant(base, H, [["olive", -0.52, 0.7, 0.95], ["bush", 0.57, 0.76, 0.7]]); for (const [x, z] of [[-0.24, 0.5], [-0.2, 0.55]]) base.box([x, 0.03, z], [0.05, 0.035, 0.036], hex(0x9a7a56), M.wood, { r: 0.004, ry: x * 5 });
-  const boat = (col, l = 0.2) => { const P = new Part(), w = l * 0.36; const f = (x, y, z) => { const t = clamp(Math.abs(z) / (l / 2)), W = (w / 2) * Math.sqrt(Math.max(0.0001, 1 - t ** 2.4)), sh = 0.018 + 0.022 * t * t; const out = Math.max((Math.abs(x) - W * (0.62 + 0.38 * smooth(-0.03, 0.02, y))) * 0.7, y - sh, -0.035 - y); const inn = Math.max((Math.abs(x) - W * 0.8) * 0.7, -0.006 - y, Math.abs(z) - l * 0.42); return Math.max(out, -inn); }; P.sculpt(f, [-w, -0.05, -l * 0.6], [w, 0.06, l * 0.6], 64, (p, n) => [p[1] < -0.012 ? hex(0x8a2f22) : Math.abs(p[0]) < w * 0.36 && n[1] > 0.4 ? hex(0xb98a58) : p[1] > 0.012 && n[1] > 0.4 ? hex(0xf0e6d2) : col, n[1] > 0.5 ? M.wood : M.glaze], { keep: 0.4, err: 0.003 }); for (const z of [-0.2, 0.12]) P.box([0, 0.006, z * l], [w * 0.7, 0.006, 0.02], hex(0xb98a58), M.wood, { r: 0.002 }); return P; };
   const b1 = boat(hex(0x2a77a8)), b2 = boat(hex(0xe7ddc8), 0.17);
   // The ferry: white, wooden deckhouse, yellow funnel.
   const F = new Part(), L = 0.62, Wd = 0.19; const hull = (x, y, z) => { const t = clamp(Math.abs(z) / (L / 2)), W = (Wd / 2) * Math.sqrt(Math.max(0.0001, 1 - t ** 3.2)); return Math.max((Math.abs(x) - W * (0.7 + 0.3 * smooth(-0.04, 0.02, y))) * 0.75, y - 0.05 - 0.02 * t * t, -0.04 - y); };

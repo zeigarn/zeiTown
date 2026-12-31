@@ -49,7 +49,7 @@ for (const [group, [takes, filter]] of Object.entries(SET)) {
     rows.push(`| \`public/sounds/${out}\` | ${t.title}${t.len ? `, ${t.at} s to ${(t.at + t.len).toFixed(2)} s` : ""} | ${t.by} | CC0 1.0 | ${t.link} |`);
   });
 }
-writeFileSync(new URL("../src/slice/sounds.json", import.meta.url), JSON.stringify(index) + "\n");
+writeFileSync(new URL("../src/play/sounds.json", import.meta.url), JSON.stringify(index) + "\n");
 writeFileSync(new URL("../CREDITS.md", import.meta.url), `# Credits
 
 Everything in this list may be used, changed and passed on, also commercially. CC0 asks for no credit; we give it gladly.
@@ -64,7 +64,7 @@ ${rows.join("\n")}
 
 ## Sounds made in code
 
-The glaze running over a town, the quiet of the room, the burner of the balloon and the small room every sound lies in are computed in \`src/slice/sound.ts\`. No recording is behind them.
+The glaze running over a town, the quiet of the room, the burner of the balloon and the small room every sound lies in are computed in \`src/play/sound.ts\`. No recording is behind them.
 
 ## Models, pictures and lettering
 
