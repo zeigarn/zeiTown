@@ -83,7 +83,7 @@ async function open(kept, seats, file) {
   return { p, run, until, stage, press, hold, throws, shot, end, free };
 }
 const innerWide = () => +w > +h;
-const T = tr ? { begin: "Yeni oyun", add: "Oyuncu ekle", sit: "Masaya otur", roll: "Zar at", walk: "Yürü", pass: "Zarları ver", resume: "Devam et", ferry: "Taşucu", land: "simge yapı", invite: "Pazarı davet et", rock: "kaya", bus: "Selçuk", trade: "Takas", close: "Kapat" } : { begin: "New game", add: "Add a player", sit: "Sit down", roll: "Throw", walk: "Walk", pass: "Pass the dice", resume: "Carry on", ferry: "Taşucu", land: "Landmark for Göreme", invite: "Invite the market", rock: "rock", bus: "Selçuk", trade: "Trade", close: "Close" };
+const T = tr ? { begin: "Yeni oyun", add: "Oyuncu ekle", sit: "Masaya otur", roll: "Zar at", walk: "adım yürü", stay: "Karada kal", pass: "Zarları ver", resume: "Devam et", ferry: "Taşucu", land: "simge yapı", invite: "Pazarı davet et", rock: "kaya", bus: "Selçuk", trade: "Takas", close: "Kapat" } : { begin: "New game", add: "Add a player", sit: "Sit down", roll: "Throw", walk: "Walk", stay: "Stay ashore", pass: "Pass the dice", resume: "Carry on", ferry: "Taşucu", land: "Landmark for Göreme", invite: "Invite the market", rock: "rock", bus: "Selçuk", trade: "Trade", close: "Close" };
 const F = ["kangal", "frog", "bear", "badger", "orca", "pig", "coil", "tractor"];
 const seats = (n) => F.slice(0, n).map((figure, i) => ({ figure, name: "", mind: i > 0 }));
 
@@ -180,6 +180,31 @@ const SCENES = {
     await s.hold();
     await s.stage("end");
     await s.run(2.2);
+    await s.end();
+  },
+  /** The last round, and who has won. */
+  async end(file) {
+    const s = await open(midgame(lang, 28), null, file);
+    await s.run(1.2);
+    await s.press(T.resume);
+    await s.until("window.whole");
+    await s.stage("roll");
+    await s.throws(THROWS);
+    await s.run(0.6);
+    await s.press(T.roll);
+    await s.stage("walk");
+    await s.run(0.6);
+    await s.press(T.walk);
+    await s.stage("ferry");
+    await s.run(0.8);
+    await s.press(T.stay);
+    await s.stage("end");
+    await s.run(0.8);
+    await s.press(T.pass);
+    await s.until("window.table.view.over", 90);
+    await s.run(3.4);
+    await s.shot("13-end");
+    await s.run(3);
     await s.end();
   },
 };
