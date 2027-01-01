@@ -1,8 +1,12 @@
+[Türkçe](README.tr.md)
+
 # ZeiTown
 
 A board game for two to eight at one table: 21 real towns of Turkey, made as a miniature. You buy towns, raise them house by house and live off the visitors. The calendar ends the game, not exhaustion. People share one screen; computer players take the other seats. Turkish and English.
 
 ![The table](docs/stage-2/03-deed-1440x900.jpg)
+
+[Play it in the browser](https://demirkaan.com/projects/zeitown)
 
 ## Run
 
@@ -49,4 +53,4 @@ The design and the numbers: `docs/DESIGN.md`. Where every sound comes from: `CRE
 
 ## License
 
-The code is under the PolyForm Noncommercial License 1.0.0 — see `LICENSE`. The Zeigarn typefaces, the name and the icon are not: see `src/assets/fonts/Zeigarn-FONT-LICENSE.txt`.
+PolyForm Noncommercial License 1.0.0, see `LICENSE`: use, change and share the code for any noncommercial purpose. Selling it, or using it for a business, needs written permission. The Zeigarn typefaces, the name and the icon are not covered: see `src/assets/fonts/Zeigarn-FONT-LICENSE.txt`.
